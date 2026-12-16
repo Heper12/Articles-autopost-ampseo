@@ -1,0 +1,2994 @@
+{
+ "new@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0774,
+  "shifts": [
+   {
+    "v": 0.07735945939429012,
+    "t": 331.70000000001164,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "materials@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0774,
+  "shifts": [
+   {
+    "v": 0.07735945939429012,
+    "t": 112.09999999997672,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "history@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0774,
+  "shifts": [
+   {
+    "v": 0.07735945939429012,
+    "t": 121.89999999999418,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "batch@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0774,
+  "shifts": [
+   {
+    "v": 0.07735945939429012,
+    "t": 129.10000000000582,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": [
+   "PREP Page.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\".batch-row\").first\n"
+  ]
+ },
+ "calendar@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0774,
+  "shifts": [
+   {
+    "v": 0.07735945939429012,
+    "t": 117.80000000001746,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "clients@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0774,
+  "shifts": [
+   {
+    "v": 0.07735945939429012,
+    "t": 121.69999999998254,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "guides@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0774,
+  "shifts": [
+   {
+    "v": 0.07735945939429012,
+    "t": 147.39999999999418,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "project@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0774,
+  "shifts": [
+   {
+    "v": 0.07735945939429012,
+    "t": 125.09999999997672,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "connections@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0774,
+  "shifts": [
+   {
+    "v": 0.07735945939429012,
+    "t": 134.89999999999418,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "tariff@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0774,
+  "shifts": [
+   {
+    "v": 0.07735945939429012,
+    "t": 102,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-overview@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.077,
+  "shifts": [
+   {
+    "v": 0.03884645061728395,
+    "t": 102.5,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.03812271813914609,
+    "t": 436.69999999998254,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-review@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.078,
+  "shifts": [
+   {
+    "v": 0.03884645061728395,
+    "t": 102.5,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.03914814814814815,
+    "t": 432.20000000001164,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-published@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0525,
+  "shifts": [
+   {
+    "v": 0.03884645061728395,
+    "t": 101.19999999998254,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.013662771669238684,
+    "t": 256.1000000000058,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-settings@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.078,
+  "shifts": [
+   {
+    "v": 0.03884645061728395,
+    "t": 103.60000000000582,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.03914814814814815,
+    "t": 273.3999999999942,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "ai-settings@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0774,
+  "shifts": [
+   {
+    "v": 0.07735945939429012,
+    "t": 113.20000000001164,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-overview-real@1440": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 136,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 136,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 136,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0748,
+  "shifts": [
+   {
+    "v": 0.03884645061728395,
+    "t": 111.39999999999418,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.035945272312242794,
+    "t": 146.10000000000582,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "client-portal@1440": {
+  "overflow": [],
+  "cls": 0.0269,
+  "shifts": [
+   {
+    "v": 0.02691697510770319,
+    "t": 91.39999999999418,
+    "src": [
+     "footer.author-credit",
+     "div.sidebar-foot",
+     "h2"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "client-portal-calendar@1440": {
+  "overflow": [],
+  "cls": 0.0269,
+  "shifts": [
+   {
+    "v": 0.02691697510770319,
+    "t": 73.40000000002328,
+    "src": [
+     "footer.author-credit",
+     "div.sidebar-foot",
+     "h2"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "new@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1245,
+  "shifts": [
+   {
+    "v": 0.12448346316814422,
+    "t": 100.79999999998836,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "materials@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1245,
+  "shifts": [
+   {
+    "v": 0.12448346316814422,
+    "t": 110.70000000001164,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "history@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1245,
+  "shifts": [
+   {
+    "v": 0.12448346316814422,
+    "t": 108.5,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "batch@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1245,
+  "shifts": [
+   {
+    "v": 0.12448346316814422,
+    "t": 122,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": [
+   "PREP Page.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\".batch-row\").first\n"
+  ]
+ },
+ "calendar@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1245,
+  "shifts": [
+   {
+    "v": 0.12448346316814422,
+    "t": 94.30000000004657,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "clients@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1245,
+  "shifts": [
+   {
+    "v": 0.12448346316814422,
+    "t": 111.20000000001164,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "guides@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1245,
+  "shifts": [
+   {
+    "v": 0.12448346316814422,
+    "t": 91.79999999998836,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "project@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1245,
+  "shifts": [
+   {
+    "v": 0.12448346316814422,
+    "t": 94.29999999998836,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "connections@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1245,
+  "shifts": [
+   {
+    "v": 0.12448346316814422,
+    "t": 99.90000000002328,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "tariff@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1245,
+  "shifts": [
+   {
+    "v": 0.12448346316814422,
+    "t": 111.5,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-overview@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item.selected",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "На утверждении2"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0976,
+  "shifts": [
+   {
+    "v": 0.05972544352213542,
+    "t": 85.10000000003492,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.037825520833333334,
+    "t": 418.5,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-review@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item.selected",
+    "d": 22,
+    "text": "На утверждении2"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0976,
+  "shifts": [
+   {
+    "v": 0.05972544352213542,
+    "t": 93.20000000001164,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.037825520833333334,
+    "t": 409.79999999998836,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-published@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item.selected",
+    "d": 22,
+    "text": "Опубликовано1"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0829,
+  "shifts": [
+   {
+    "v": 0.05972544352213542,
+    "t": 95.90000000002328,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.02318844795227051,
+    "t": 247.80000000004657,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-settings@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item.selected",
+    "d": 22,
+    "text": "Доступы и настройки"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0976,
+  "shifts": [
+   {
+    "v": 0.05972544352213542,
+    "t": 85.20000000001164,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.037825520833333334,
+    "t": 258.8999999999651,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "ai-settings@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1245,
+  "shifts": [
+   {
+    "v": 0.12448346316814422,
+    "t": 100.5,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-overview-real@1024": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.0976,
+  "shifts": [
+   {
+    "v": 0.05972544352213542,
+    "t": 96.90000000002328,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.037825520833333334,
+    "t": 112.40000000002328,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "client-portal@1024": {
+  "overflow": [],
+  "cls": 0.042,
+  "shifts": [
+   {
+    "v": 0.04197010295258628,
+    "t": 58,
+    "src": [
+     "footer.author-credit",
+     "div.sidebar-foot",
+     "h2"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "client-portal-calendar@1024": {
+  "overflow": [],
+  "cls": 0.042,
+  "shifts": [
+   {
+    "v": 0.04197010295258628,
+    "t": 72.70000000001164,
+    "src": [
+     "footer.author-credit",
+     "div.sidebar-foot",
+     "h2"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "new@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1988,
+  "shifts": [
+   {
+    "v": 0.19876736111111112,
+    "t": 98.79999999998836,
+    "src": [
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "materials@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1988,
+  "shifts": [
+   {
+    "v": 0.19876736111111112,
+    "t": 88.5,
+    "src": [
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "history@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1988,
+  "shifts": [
+   {
+    "v": 0.19876736111111112,
+    "t": 112.29999999998836,
+    "src": [
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "batch@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1988,
+  "shifts": [
+   {
+    "v": 0.19876736111111112,
+    "t": 97.89999999996508,
+    "src": [
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": [
+   "PREP Page.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\".batch-row\").first\n"
+  ]
+ },
+ "calendar@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1988,
+  "shifts": [
+   {
+    "v": 0.19876736111111112,
+    "t": 94.90000000002328,
+    "src": [
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "clients@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1988,
+  "shifts": [
+   {
+    "v": 0.19876736111111112,
+    "t": 89.59999999997672,
+    "src": [
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "guides@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1988,
+  "shifts": [
+   {
+    "v": 0.19876736111111112,
+    "t": 100.39999999996508,
+    "src": [
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "project@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1988,
+  "shifts": [
+   {
+    "v": 0.19876736111111112,
+    "t": 97.60000000003492,
+    "src": [
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "connections@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1988,
+  "shifts": [
+   {
+    "v": 0.19876736111111112,
+    "t": 94.80000000004657,
+    "src": [
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "tariff@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1988,
+  "shifts": [
+   {
+    "v": 0.19876736111111112,
+    "t": 101.20000000001164,
+    "src": [
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-overview@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item.selected",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "На утверждении2"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1148,
+  "shifts": [
+   {
+    "v": 0.07995879629629629,
+    "t": 78.09999999997672,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.03487847222222222,
+    "t": 402.70000000001164,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-review@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item.selected",
+    "d": 22,
+    "text": "На утверждении2"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1148,
+  "shifts": [
+   {
+    "v": 0.07995879629629629,
+    "t": 99.09999999997672,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.03487847222222222,
+    "t": 409.8999999999651,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-published@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item.selected",
+    "d": 22,
+    "text": "Опубликовано1"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1117,
+  "shifts": [
+   {
+    "v": 0.07995879629629629,
+    "t": 83.20000000001164,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.03178785204475309,
+    "t": 232.40000000002328,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-settings@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item.selected",
+    "d": 22,
+    "text": "Доступы и настройки"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1148,
+  "shifts": [
+   {
+    "v": 0.07995879629629629,
+    "t": 80.09999999997672,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.03487847222222222,
+    "t": 246.09999999997672,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "ai-settings@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > nav#seo-nav.nav.seo-nav",
+    "d": 22,
+    "text": "Сайт\n          Обзор сайта\n          На утверждении2\n       "
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > h2#seo-nav-title.nav-group-title",
+    "d": 22,
+    "text": "Сайт"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".nav > button.nav-item",
+    "d": 22,
+    "text": "Обзор сайта"
+   },
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1988,
+  "shifts": [
+   {
+    "v": 0.19876736111111112,
+    "t": 103.59999999997672,
+    "src": [
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-overview-real@768": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".sidebar-content > div.project-group",
+    "d": 174,
+    "text": "Проекты\n          ААмплитудаТТестовый контент — мастерская «"
+   },
+   {
+    "kind": "spill",
+    "sel": ".project-group > div#projects.project-list",
+    "d": 174,
+    "text": "ААмплитудаТТестовый контент — мастерская «Маяк»"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".project-list > button.project-item",
+    "d": 174,
+    "text": "ААмплитуда"
+   }
+  ],
+  "cls": 0.1148,
+  "shifts": [
+   {
+    "v": 0.07995879629629629,
+    "t": 94.29999999998836,
+    "src": [
+     "nav.nav",
+     "footer.author-credit",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.03487847222222222,
+    "t": 113.59999999997672,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "client-portal@768": {
+  "overflow": [],
+  "cls": 0.0567,
+  "shifts": [
+   {
+    "v": 0.05670428240740741,
+    "t": 58.199999999953434,
+    "src": [
+     "footer.author-credit",
+     "div.sidebar-foot",
+     "h2"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "client-portal-calendar@768": {
+  "overflow": [],
+  "cls": 0.0567,
+  "shifts": [
+   {
+    "v": 0.05670428240740741,
+    "t": 59.09999999997672,
+    "src": [
+     "footer.author-credit",
+     "div.sidebar-foot",
+     "h2"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "new@390": {
+  "overflow": [],
+  "cls": 1.0583,
+  "shifts": [
+   {
+    "v": 0.9118969498116417,
+    "t": 90.20000000001164,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   },
+   {
+    "v": 0.1464071032778251,
+    "t": 230.20000000001164,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "materials@390": {
+  "overflow": [],
+  "cls": 1.0583,
+  "shifts": [
+   {
+    "v": 0.9118969498116417,
+    "t": 105.29999999998836,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   },
+   {
+    "v": 0.1464071032778251,
+    "t": 234,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "history@390": {
+  "overflow": [],
+  "cls": 1.0583,
+  "shifts": [
+   {
+    "v": 0.9118969498116417,
+    "t": 89.20000000001164,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   },
+   {
+    "v": 0.1464071032778251,
+    "t": 226.70000000001164,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "batch@390": {
+  "overflow": [],
+  "cls": 1.0583,
+  "shifts": [
+   {
+    "v": 0.9118969498116417,
+    "t": 102.09999999997672,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   },
+   {
+    "v": 0.1464071032778251,
+    "t": 242.20000000001164,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   }
+  ],
+  "console": [
+   "PREP Page.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\".batch-row\").first\n"
+  ]
+ },
+ "calendar@390": {
+  "overflow": [],
+  "cls": 1.0583,
+  "shifts": [
+   {
+    "v": 0.9118969498116417,
+    "t": 98.60000000003492,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   },
+   {
+    "v": 0.1464071032778251,
+    "t": 236.10000000003492,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "clients@390": {
+  "overflow": [],
+  "cls": 1.0583,
+  "shifts": [
+   {
+    "v": 0.9118969498116417,
+    "t": 94,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   },
+   {
+    "v": 0.1464071032778251,
+    "t": 234.10000000003492,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "guides@390": {
+  "overflow": [],
+  "cls": 1.0583,
+  "shifts": [
+   {
+    "v": 0.9118969498116417,
+    "t": 111.40000000002328,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   },
+   {
+    "v": 0.1464071032778251,
+    "t": 248.20000000006985,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "project@390": {
+  "overflow": [],
+  "cls": 1.0583,
+  "shifts": [
+   {
+    "v": 0.9118969498116417,
+    "t": 90,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   },
+   {
+    "v": 0.1464071032778251,
+    "t": 227.80000000004657,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "connections@390": {
+  "overflow": [],
+  "cls": 1.0583,
+  "shifts": [
+   {
+    "v": 0.9118969498116417,
+    "t": 93.90000000002328,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   },
+   {
+    "v": 0.1464071032778251,
+    "t": 230,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "tariff@390": {
+  "overflow": [],
+  "cls": 1.0583,
+  "shifts": [
+   {
+    "v": 0.9118969498116417,
+    "t": 99.69999999995343,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   },
+   {
+    "v": 0.1464071032778251,
+    "t": 238.90000000002328,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-overview@390": {
+  "overflow": [],
+  "cls": 0.462,
+  "shifts": [
+   {
+    "v": 0.28364968302735555,
+    "t": 95.09999999997672,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.12853978890651718,
+    "t": 241.29999999993015,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   },
+   {
+    "v": 0.04976303317535545,
+    "t": 404.9000000000233,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-review@390": {
+  "overflow": [],
+  "cls": 0.462,
+  "shifts": [
+   {
+    "v": 0.28364968302735555,
+    "t": 85.90000000002328,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.12853978890651718,
+    "t": 232.90000000002328,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   },
+   {
+    "v": 0.04976303317535545,
+    "t": 412.0999999999767,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-published@390": {
+  "overflow": [],
+  "cls": 0.8146,
+  "shifts": [
+   {
+    "v": 0.28364968302735555,
+    "t": 80.79999999993015,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.5309681699474578,
+    "t": 234.19999999995343,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit",
+     "button.nav-item"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-settings@390": {
+  "overflow": [
+   {
+    "kind": "spill",
+    "sel": ".panel > div.seo-grid-ssh",
+    "d": 10,
+    "text": "ХостПортПользователь"
+   },
+   {
+    "kind": "spill",
+    "sel": ".seo-grid-ssh > label.field",
+    "d": 10,
+    "text": "Пользователь"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".field > span",
+    "d": 10,
+    "text": "Пользователь"
+   },
+   {
+    "kind": "exceeds-parent",
+    "sel": ".field > input",
+    "d": 10,
+    "text": ""
+   }
+  ],
+  "cls": 1.0895,
+  "shifts": [
+   {
+    "v": 0.28364968302735555,
+    "t": 89.39999999990687,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.8058208773848584,
+    "t": 253,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit",
+     "button.nav-item.selected"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "ai-settings@390": {
+  "overflow": [],
+  "cls": 1.0583,
+  "shifts": [
+   {
+    "v": 0.9118969498116417,
+    "t": 92.09999999997672,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "footer.author-credit"
+    ]
+   },
+   {
+    "v": 0.1464071032778251,
+    "t": 228.09999999997672,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group",
+     "button.nav-item"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "seo-overview-real@390": {
+  "overflow": [],
+  "cls": 0.3334,
+  "shifts": [
+   {
+    "v": 0.28364968302735555,
+    "t": 105.20000000006985,
+    "src": [
+     "main#main.main",
+     "nav.nav",
+     "div.project-group"
+    ]
+   },
+   {
+    "v": 0.04976303317535545,
+    "t": 128.40000000002328,
+    "src": [
+     "footer.author-credit"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "client-portal@390": {
+  "overflow": [],
+  "cls": 0.0536,
+  "shifts": [
+   {
+    "v": 0.0535727305869486,
+    "t": 58.90000000002328,
+    "src": [
+     "footer.author-credit",
+     "h2"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "client-portal-calendar@390": {
+  "overflow": [],
+  "cls": 0.0536,
+  "shifts": [
+   {
+    "v": 0.0535727305869486,
+    "t": 75.40000000002328,
+    "src": [
+     "footer.author-credit",
+     "h2"
+    ]
+   }
+  ],
+  "console": []
+ },
+ "client-login@1440": {
+  "overflow": [],
+  "cls": 0,
+  "console": []
+ },
+ "client-login@1024": {
+  "overflow": [],
+  "cls": 0,
+  "console": []
+ },
+ "client-login@768": {
+  "overflow": [],
+  "cls": 0,
+  "console": []
+ },
+ "client-login@390": {
+  "overflow": [],
+  "cls": 0,
+  "console": []
+ }
+}

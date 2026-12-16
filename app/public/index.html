@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Амплитуда · Контент</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="./seo.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icon-library" aria-hidden="true">
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-stack" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="13" rx="2"/><path d="M8 19h8m-6 3h4M8 7h8m-8 4h5"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 12V6m0 6h6m3-5v5l3 2"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6 6-6-6 6-6"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 15v5h16v-5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m-4-4 4 4 4-4M4 16v4h16v-4"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="m14 4 6 6M17 7l-9.5 9.5L5 21l-2-2 4.5-2.5L17 7Zm-2-2 2-2 4 4-2 2"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3ZM19 3v4m-2-2h4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M5 16H4V4h12v1"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/></symbol>
+    <symbol id="i-clients" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2m1-15a3 3 0 0 1 0 6m3 9v-2a5 5 0 0 0-2-4"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-4 4 3 3m-6 0 2 2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0V8Zm6 9v4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2m-8 3h2"/></symbol>
+  </svg>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-top"><a class="brand" href="./"><img src="./mark.svg" width="36" height="36" alt=""><span>Амплитуда <strong>Контент</strong></span></a>
+        <button type="button" class="btn small menu-toggle" aria-expanded="false" aria-controls="sidebar-content"><svg aria-hidden="true"><use href="#i-menu"/></svg>Меню</button></div>
+      <div class="drawer-backdrop" data-drawer-close></div>
+      <div class="sidebar-content" id="sidebar-content">
+        <nav class="nav seo-nav" id="seo-nav" aria-labelledby="seo-nav-title" hidden>
+          <h2 class="nav-group-title" id="seo-nav-title">Сайт</h2>
+          <button type="button" data-action="seo-overview" class="nav-item"><svg aria-hidden="true"><use href="#i-globe"/></svg>Обзор сайта</button>
+          <button type="button" data-action="seo-review" class="nav-item"><svg aria-hidden="true"><use href="#i-check"/></svg>На утверждении<span class="nav-count" data-seo-count hidden></span></button>
+          <button type="button" data-action="seo-published" class="nav-item"><svg aria-hidden="true"><use href="#i-sheet"/></svg>Опубликовано<span class="nav-count bad" data-seo-failcount hidden></span></button>
+          <button type="button" data-action="seo-settings" class="nav-item"><svg aria-hidden="true"><use href="#i-key"/></svg>Доступы и настройки</button>
+        </nav>
+        <nav class="nav" aria-label="Кабинет">
+          <button type="button" data-action="new" class="nav-item selected" aria-current="page"><svg aria-hidden="true"><use href="#i-stack"/></svg>Новый пакет</button>
+          <button type="button" data-action="materials" class="nav-item"><svg aria-hidden="true"><use href="#i-sheet"/></svg>Материалы</button>
+          <button type="button" data-action="history" class="nav-item"><svg aria-hidden="true"><use href="#i-history"/></svg>История пакетов</button>
+          <button type="button" data-action="calendar" class="nav-item"><svg aria-hidden="true"><use href="#i-calendar"/></svg>Календарь</button>
+          <button type="button" data-action="clients" class="nav-item" hidden><svg aria-hidden="true"><use href="#i-clients"/></svg>Клиенты</button>
+          <button type="button" data-action="seo-ai" class="nav-item" hidden><svg aria-hidden="true"><use href="#i-spark"/></svg>ИИ и ключи</button>
+          <button type="button" id="openGuides" disabled class="nav-item"><svg aria-hidden="true"><use href="#i-sheet"/></svg>Руководства</button>
+        </nav>
+        <div class="project-group">
+          <div class="project-heading"><h2>Проекты</h2><button type="button" class="icon-button add-project" data-action="add-project" title="Новый проект" aria-label="Новый проект"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+          <div id="projects" class="project-list"></div>
+          <button type="button" class="btn small" data-action="tariff" hidden>Тариф и остаток</button>
+        </div>
+      </div>
+      <div class="sidebar-foot"><span class="connection-dot"></span>Локальный кабинет</div>
+    </aside>
+    <main class="main" id="main">
+      <header class="topbar"><div class="breadcrumbs" id="breadcrumbs">Студия</div><div class="topbar-actions"><div id="mode" class="mode" hidden></div><button type="button" class="btn text small" data-action="logout" hidden>Выйти</button></div></header>
+      <div class="workspace" id="workspace" aria-live="off"><p class="loading">Открываем кабинет…</p></div>
+    <footer class="author-credit"><a href="https://irinochi.ru/" rel="author noopener" target="_blank" aria-label="Сайт автора сервиса">Автор</a></footer></main>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

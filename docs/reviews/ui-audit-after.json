@@ -1,0 +1,538 @@
+{
+ "new@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "materials@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "history@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "batch@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "calendar@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "clients@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "guides@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "project@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "connections@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "tariff@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-overview@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-review@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-published@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-settings@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "ai-settings@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-overview-real@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-target@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-sources@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-mode@1440": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "client-portal@1440": {
+  "overflow": [],
+  "cls": 0.0005,
+  "shifts": [],
+  "console": []
+ },
+ "client-portal-calendar@1440": {
+  "overflow": [],
+  "cls": 0.0005,
+  "shifts": [],
+  "console": []
+ },
+ "new@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "materials@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "history@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "batch@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "calendar@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "clients@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "guides@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "project@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "connections@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "tariff@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-overview@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-review@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-published@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-settings@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "ai-settings@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-overview-real@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-target@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-sources@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-mode@1024": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "client-portal@1024": {
+  "overflow": [],
+  "cls": 0.0009,
+  "shifts": [],
+  "console": []
+ },
+ "client-portal-calendar@1024": {
+  "overflow": [],
+  "cls": 0.0009,
+  "shifts": [],
+  "console": []
+ },
+ "new@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "materials@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "history@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "batch@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "calendar@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "clients@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "guides@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "project@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "connections@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "tariff@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-overview@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-review@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-published@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-settings@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "ai-settings@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-overview-real@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-target@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-sources@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-mode@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "menu@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "client-portal@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "client-portal-calendar@768": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "new@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "materials@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "history@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "batch@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "calendar@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "clients@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "guides@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "project@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "connections@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "tariff@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-overview@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-review@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-published@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-settings@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "ai-settings@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-overview-real@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-target@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-sources@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "seo-mode@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "menu@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "client-portal@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "client-portal-calendar@390": {
+  "overflow": [],
+  "cls": 0,
+  "shifts": [],
+  "console": []
+ },
+ "client-login@1440": {
+  "overflow": [],
+  "cls": 0,
+  "console": []
+ },
+ "client-login@1024": {
+  "overflow": [],
+  "cls": 0,
+  "console": []
+ },
+ "client-login@768": {
+  "overflow": [],
+  "cls": 0,
+  "console": []
+ },
+ "client-login@390": {
+  "overflow": [],
+  "cls": 0,
+  "console": []
+ }
+}

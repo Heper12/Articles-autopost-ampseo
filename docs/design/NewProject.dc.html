@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Новый проект</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f6f5fa}
+a{color:#5c38b0}a:hover{color:#48258e}
+input,select,textarea{font:inherit;font-size:14px;color:#252135;border:1px solid #ddd5ea;border-radius:10px;padding:10px 12px;background:#fff;box-sizing:border-box;width:100%}
+label{display:grid;gap:6px;font-size:13px;color:#686278;font-weight:500}
+</style>
+</helmet>
+<div style="font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: #252135; display: flex; flex-wrap: wrap; min-height: 100vh; background: #f6f5fa">
+  <aside style="flex: 1 1 232px; max-width: 100%; background: #241a35; color: #f8f4ff; padding: 26px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 30px">
+    <div style="display: flex; align-items: center; gap: 11px; padding: 0 6px">
+      <svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#465bda"></rect><path d="M7 25h5l4-10 5 20 6-25 5 22 4-10 2 3h3" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <div style="font-size: 18px; font-weight: 650; line-height: 1.15">Амплитуда<div style="color: #c9b7ee; font-size: 13px; font-weight: 500">Контент</div></div>
+    </div>
+    <nav aria-label="Шаги" style="display: grid; gap: 4px; font-size: 14px">
+      <div style="display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; color: #cabcdb"><span style="width: 22px; height: 22px; border-radius: 50%; background: #398756; color: #fff; display: grid; place-items: center; font-size: 12px">✓</span>Домен</div>
+      <div style="display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; color: #cabcdb"><span style="width: 22px; height: 22px; border-radius: 50%; background: #398756; color: #fff; display: grid; place-items: center; font-size: 12px">✓</span>Источники данных</div>
+      <div style="display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; border-radius: 9px; background: #3b2e4f; color: #fff"><span style="width: 22px; height: 22px; border-radius: 50%; background: #8661cc; color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700">3</span>Сайт и SSH</div>
+      <div style="display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; color: #e4d8f4"><span style="width: 22px; height: 22px; border-radius: 50%; border: 1px solid #6b5a82; display: grid; place-items: center; font-size: 12px">4</span>Режим публикации</div>
+    </nav>
+    <a href="Main.dc.html" style="margin-top: auto; color: #cabcdb; font-size: 13px">← Вернуться к проектам</a>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0">
+    <div style="max-width: 1080px; margin: 0 auto; padding: 40px clamp(20px, 4vw, 56px) 56px; display: flex; flex-direction: column; gap: 22px">
+      <div>
+        <div style="color: #686278; font-size: 14px">Новый проект · шаг 3 из 4</div>
+        <h1 style="margin: 8px 0 0; font-size: 40px; letter-spacing: -0.04em; font-weight: 750; line-height: 1.08">Доступ к сайту</h1>
+        <p style="margin: 10px 0 0; color: #686278; font-size: 15px; max-width: 640px">Через SSH сервис выкладывает статьи и картинки, а вы можете править код сайта прямо из кабинета.</p>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
+        <section style="flex: 3 1 460px; min-width: 0; background: #fff; border: 1px solid #e7e2ee; border-radius: 14px; padding: 22px; display: grid; gap: 16px">
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+            <label style="grid-column: span 2">Хост<input value="ampseo.ru"></label>
+            <label>Порт<input value="22"></label>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+            <label>Пользователь<input value="deploy"></label>
+            <label>Авторизация<select><option>SSH-ключ</option><option>Пароль</option></select></label>
+          </div>
+          <label>Приватный ключ<textarea rows="3" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea></label>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+            <label>CMS<select><option>MODX Revolution</option><option>WordPress</option><option>Bitrix</option><option>Статический HTML</option></select></label>
+            <label>Раздел статей<input value="/blog/"></label>
+          </div>
+          <label>Корень сайта на сервере<input value="/var/www/ampseo.ru/public_html"></label>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding-top: 4px">
+            <button type="button" style="border: 1px solid #5c38b0; background: #fff; color: #5c38b0; border-radius: 9px; padding: 11px 16px; font: inherit; font-size: 14px; font-weight: 600">Проверить подключение</button>
+            <span style="color: #27573a; font-size: 13px">● Подключено · найдено 38 статей в /blog/</span>
+          </div>
+        </section>
+
+        <section style="flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <div style="background: #fff; border: 1px solid #e7e2ee; border-radius: 14px; padding: 18px 20px">
+            <h2 style="margin: 0 0 12px; font-size: 16px">Уже подключено</h2>
+            <div style="display: grid; gap: 9px; font-size: 14px">
+              <div style="display: flex; justify-content: space-between; gap: 8px"><span>Домен</span><b>ampseo.ru</b></div>
+              <div style="display: flex; justify-content: space-between; gap: 8px"><span>Яндекс Метрика</span><span style="color: #27573a">● счётчик выбран</span></div>
+              <div style="display: flex; justify-content: space-between; gap: 8px"><span>Search Console</span><span style="color: #27573a">● ресурс выбран</span></div>
+              <div style="display: flex; justify-content: space-between; gap: 8px"><span>Яндекс Вебмастер</span><span style="color: #27573a">● хост выбран</span></div>
+              <div style="display: flex; justify-content: space-between; gap: 8px"><span>Топвизор</span><span style="color: #27573a">● проект выбран</span></div>
+            </div>
+          </div>
+          <div style="background: #f0eafa; border: 1px solid #e8ddf9; border-radius: 14px; padding: 16px 18px; font-size: 13px; line-height: 1.5; color: #48258e">
+            <b>Что будет после шага 4</b><br>Сервис соберёт структуру, контент страниц, перелинковку, запросы и позиции, сравнит их со спросом и предложит первый план статей.
+          </div>
+        </section>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px solid #e7e2ee; padding-top: 18px">
+        <button type="button" style="border: 1px solid #ddd5ea; background: #fff; color: #252135; border-radius: 9px; padding: 11px 16px; font: inherit; font-size: 14px">Назад</button>
+        <button type="button" style="border: 0; background: #5c38b0; color: #fff; border-radius: 9px; padding: 11px 18px; font: inherit; font-size: 14px; font-weight: 600">Далее: режим публикации</button>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
