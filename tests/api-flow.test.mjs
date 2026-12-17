@@ -29,7 +29,7 @@ async function startApp(env) {
   const base = `http://127.0.0.1:${port}`;
   const child = spawn(process.execPath, ['app/server.mjs'], {
     cwd: join(import.meta.dirname, '..'), stdio: 'ignore',
-    env: { ...process.env, IRINOCHI_DATA_DIR: dataDir, IRINOCHI_PORT: String(port), IRINOCHI_AI_PROVIDER: 'none', SEO_SCHEDULER: '0', SEO_URL_CHECK: '0', SEO_DEMO: '', ZAI_API_KEY: '',
+    env: { ...process.env, IRINOCHI_DATA_DIR: dataDir, IRINOCHI_PORT: String(port), IRINOCHI_AI_PROVIDER: 'none', SEO_SCHEDULER: '0', SEO_URL_CHECK: '0', SEO_ALLOW_NO_IMAGES: '1', SEO_DEMO: '', ZAI_API_KEY: '',
       SEO_ALLOW_DEMO_PUBLISH: '', SEO_PUBLISH_DRY_RUN: '', IRINOCHI_SOCIAL_KEY: '', ...env },
   });
   const call = async (method, path, body) => {

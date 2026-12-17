@@ -10,6 +10,7 @@ import { createSeo } from '../app/seo/api.mjs';
 import { loadKey, seal } from '../app/seo/crypto.mjs';
 import { startSshServer } from './helpers/ssh-server.mjs';
 
+process.env.SEO_ALLOW_NO_IMAGES = '1'; // проверяется публикация, не картинки (правило картинок — tests/round3.test.mjs)
 const fakeWp = join(import.meta.dirname, 'helpers', 'fake-wp.mjs');
 class RequestError extends Error { constructor(status, message) { super(message); this.status = status; } }
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

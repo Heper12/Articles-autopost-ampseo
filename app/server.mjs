@@ -198,7 +198,7 @@ const zaiImages = createZaiImages(db, RequestError, {
   generate: prompt => generateZaiImage(aiConfig().apiKey, prompt),
 });
 // После zaiImages: SEO-модуль использует его таблицы месячного лимита картинок (image_limits/image_usage).
-const seo = createSeo({ db, transaction, RequestError, readJson, json, dataDir: folder, usage: aiUsage, balance: () => aiSettings.view().balance });
+const seo = createSeo({ db, transaction, RequestError, readJson, json, dataDir: folder, usage: aiUsage, balance: () => aiSettings.view().balance, quota: () => aiSettings.quota() });
 function projectImageGenerator(projectId) {
   if (projectId === pilot?.projectId) return pilot;
   if (zaiImages.enabled) return zaiImages;

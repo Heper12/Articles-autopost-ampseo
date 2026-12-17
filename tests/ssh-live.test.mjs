@@ -106,7 +106,7 @@ class modX { public $cacheManager; function __construct() { $this->cacheManager 
   assert.equal(store[0].parent, 7);
   assert.equal(store[0].template, 3);
   assert.ok(!existsSync('/tmp/seo-pwned') && !existsSync('/tmp/seo-pwned2'), 'код из данных не выполнился');
-  assert.ok(existsSync(join(modxRoot, 'assets/images/blog/modx-statya-cover.svg')));
+  assert.ok(readdirSync(join(modxRoot, 'assets/images/blog')).some((name) => /^modx-statya-cover-[0-9a-f]{8}\.svg$/.test(name)), 'картинка с хешем в имени');
   assert.ok(!files(modxRoot).some((name) => /publish\.php|amp-publish/.test(name)), 'скрипт не лежал в корне');
   assert.deepEqual(files(join(home, '.amp-content', 'tmp')).filter((name) => name.endsWith('publish.php')), [], 'временный скрипт удалён');
 });

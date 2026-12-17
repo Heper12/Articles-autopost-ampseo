@@ -2,6 +2,7 @@
 import { posix } from 'node:path';
 import { exec, normalizeRoot, readRemote, serviceDir, upload, withSsh } from './ssh.mjs';
 import { shellQuote } from './util.mjs';
+import { modxBoot } from './publish.mjs';
 
 const sectionAliases = ['blog', 'stati', 'statyi', 'articles', 'article', 'news', 'novosti', 'poleznoe', 'poleznoe-info', 'info', 'journal', 'zhurnal'];
 const articleWords = /stat|article|blog|polezn|journal|zhurnal|news|novost|stati|статьи|блог|полезн|журнал/i;
@@ -20,18 +21,16 @@ define('MODX_API_MODE', true);
 $root = rtrim($data['webRoot'], '/');
 if (is_file($root . '/config.core.php')) include $root . '/config.core.php';
 if (!defined('MODX_CORE_PATH')) define('MODX_CORE_PATH', $root . '/core/');
-require_once MODX_CORE_PATH . 'model/modx/modx.class.php';
-$modx = new modX();
-$modx->initialize('web');
+${modxBoot}
 $out = array();
-$query = $modx->newQuery('modResource');
+$query = $modx->newQuery($R);
 $query->where(array('alias:IN' => $data['aliases'], 'deleted' => 0));
 $query->limit(20);
-foreach ($modx->getIterator('modResource', $query) as $resource) {
+foreach ($modx->getIterator($R, $query) as $resource) {
   $id = $resource->get('id');
-  $child = $modx->getObject('modResource', array('parent' => $id, 'deleted' => 0));
+  $child = $modx->getObject($R, array('parent' => $id, 'deleted' => 0));
   $out[] = array('id' => $id, 'pagetitle' => $resource->get('pagetitle'), 'alias' => $resource->get('alias'),
-    'children' => $modx->getCount('modResource', array('parent' => $id, 'deleted' => 0)), 'templateId' => $child ? (int)$child->get('template') : 0);
+    'children' => $modx->getCount($R, array('parent' => $id, 'deleted' => 0)), 'templateId' => $child ? (int)$child->get('template') : 0);
 }
 echo json_encode($out);
 `;
@@ -149,7 +148,7 @@ export async function detectTarget({ site, ssh, crawlPages = [] }) {
     const sitemap = await readRemote(client, posix.join(webRoot, 'sitemap.xml')).catch(() => null);
     const urls = [...(sitemap ? sitemap.toString('utf8').matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g) : [])].map((match) => match[1]);
     result.sitemapSections = sectionsFromUrls([...urls, ...crawlPages.filter((page) => page.kind === 'article').map((page) => page.url)]);
-    const marks = await exec(client, `cd ${shellQuote(webRoot)} && { [ -f wp-config.php ] && echo cms:wordpress; [ -f config.core.php -o -d core/model/modx ] && echo cms:modx; true; }`);
+    const marks = await exec(client, `cd ${shellQuote(webRoot)} && { [ -f wp-config.php ] && echo cms:wordpress; [ -f config.core.php -o -d core/model/modx -o -d core/src/Revolution ] && echo cms:modx; true; }`);
     if (marks.stdout.includes('cms:wordpress')) {
       result.cms = 'wordpress';
       const wp = await detectWordpress(client, webRoot, site.target?.settings?.wp || ssh.settings.wp, notes);

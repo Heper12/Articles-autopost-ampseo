@@ -16,6 +16,7 @@ export const views = {
   'seo-published': 'Опубликовано',
   'seo-settings': 'Доступы и настройки',
   'seo-ai': 'ИИ и ключи',
+  'seo-feedback': 'Улучшения сервиса',
 };
 // Скачивание WP-плагина и правила для верстальщика (раздаёт сервер кабинета).
 const WP_PLUGIN_URL = '/api/seo/wp-plugin/amp-content.zip';
@@ -72,7 +73,7 @@ const CLUSTER_STATUS = { need_article: ['Нужна статья', 'need'], stre
 const PAGE_KIND = { home: 'Главная', service: 'Услуга', article: 'Статья', category: 'Раздел', other: 'Другое' };
 const CMS = { static: 'Статический HTML', modx: 'MODX Revolution', wordpress: 'WordPress', hook: 'Другая CMS (свой обработчик)' };
 const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-const TABS = [['clusters', 'Кластеры и спрос'], ['positions', 'Позиции'], ['structure', 'Структура'], ['links', 'Перелинковка']];
+const TABS = [['clusters', 'Кластеры и спрос'], ['positions', 'Позиции'], ['structure', 'Структура'], ['links', 'Перелинковка'], ['backlinks', 'Внешние ссылки']];
 const TARGETS = [['text', 'Текст'], ['images', 'Картинки'], ['both', 'Текст и картинки']];
 const TARGET_LABEL = { text: 'текст', images: 'картинки', both: 'текст и картинки', manual: 'ручная правка' };
 const ROWS_LIMIT = 40;
@@ -223,6 +224,7 @@ export async function load(view, key, focus) {
     if (view === 'seo-published') return await loadPublished(key, focus);
     if (view === 'seo-settings') return await loadSettings(key, focus);
     if (view === 'seo-ai') return await loadAi(key, focus);
+    if (view === 'seo-feedback') return await loadFeedback(key, focus);
   } catch (error) {
     paint(view, key, `<header class="page-head"><div><h1 tabindex="-1">${safe(views[view])}</h1></div></header>${errorMarkup(error, view)}`);
   }
@@ -264,12 +266,14 @@ const targetLabel = (t, real, test) => (['ssh', 'http'].includes(t?.mode) && !t.
 
 // ================= ОБЗОР САЙТА
 async function loadOverview(key, focus) {
-  const [, list] = await Promise.all([loadProject(), api(P('/articles')).catch(() => [])]);
+  const [, list, covered] = await Promise.all([loadProject(), api(P('/articles')).catch(() => []), api(P('/covered')).catch(() => [])]);
   if (key !== ctx.state.key) return;
   S.articles = list.map(normArticle);
+  S.covered = covered;
   const analysis = S.data.analysis;
   if (analysis?.status === 'ready') await loadTab(S.tab).catch((error) => { S.tabRows[S.tab] = { error }; });
   paint('seo-overview', key, overviewMarkup(), focus);
+  void loadBalances(key);
   if (analysis?.status === 'running') {
     const check = async () => {
       const next = await api(P('/analysis'));
@@ -318,7 +322,7 @@ function overviewMarkup() {
     ? analysisPanel()
     : `<section class="panel seo-analysis"><div class="seo-card-head"><h2 class="section-title">Анализ сайта</h2></div><div class="seo-empty">${running ? '<p class="hint">Таблицы появятся, когда анализ закончится.</p>' : '<p class="hint">Запустите анализ: сервис соберёт структуру, перелинковку, запросы и позиции, сравнит их со спросом.</p><button type="button" class="btn primary small" data-action="seo-analyze">Запустить анализ</button>'}</div></section>`;
   const tvWarn = summary().sources?.topvisor === 'empty' ? '<p class="seo-warnbox seo-gap" role="status">В Топвизоре ещё не было проверок позиций — позиции не учитываются. Запустите проверку в Топвизоре сами (сервис её не запускает).</p>' : '';
-  return `${head}${demoBanner()}${failedBanner()}${tvWarn}${status}${metrics}<div class="seo-columns">${analysisCard}<div class="seo-side">${publicationForm()}${sourcesPanel()}</div></div>`;
+  return `${head}${demoBanner()}${failedBanner()}${tvWarn}${status}${metrics}<div class="seo-columns"><div class="seo-main-col">${analysisCard}${coveredPanel()}</div><div class="seo-side">${publicationForm()}${balancesPanel()}${sourcesPanel()}</div></div>`;
 }
 
 function sourceNote(kind, label) {
@@ -332,6 +336,7 @@ function sourceNote(kind, label) {
 
 async function loadTab(tab) {
   if (S.tabRows[tab] && !S.tabRows[tab].error) return;
+  if (tab === 'backlinks') { S.tabRows.backlinks = { rows: summary().backlinks?.domains || [] }; return; }
   if (tab === 'clusters' || tab === 'positions') {
     const rows = S.tabRows.clusters?.rows || (await api(P('/clusters'))).map(normCluster);
     S.tabRows.clusters = { rows };
@@ -350,6 +355,48 @@ async function loadTab(tab) {
       S.tabRows.links = { rows: sorted, links };
     }
   }
+}
+
+// ---------- Кластеры, по которым статьи уже написаны и выложены
+function coveredPanel() {
+  const rows = S.covered || [];
+  if (!rows.length) return '';
+  const items = rows.map((r) => {
+    const meta = [r.queries ? plural(r.queries, 'запрос', 'запроса', 'запросов') : '', r.demand ? `${n(r.demand)} в мес.` : '', r.position ? `позиция ${n(r.position)}` : ''].filter(Boolean).join(' · ');
+    const article = r.live && r.url ? `<a href="${safe(r.url)}" target="_blank" rel="noopener">${safe(r.title)}</a>` : `${safe(r.title)} ${badge('Тестовая публикация', 'planned')}`;
+    return `<li class="seo-covered-item"><p class="seo-strong">${safe(r.name)}</p>${meta || r.topQueries?.length ? `<p class="hint">${meta}${r.topQueries?.length ? `${meta ? ' — ' : ''}${safe(r.topQueries.join(', '))}` : ''}</p>` : ''}
+      <p class="seo-covered-article">Статья: ${article}${r.publishedAt ? ` <span class="hint">· ${safe(when(r.publishedAt, { day: 'numeric', month: 'short', year: 'numeric' }))}</span>` : ''}</p></li>`;
+  }).join('');
+  return `<section class="panel seo-card seo-covered" aria-labelledby="seo-covered-title"><div class="seo-card-row"><h2 class="seo-card-title" id="seo-covered-title">Закрыто статьями · ${rows.length}</h2><button type="button" class="btn text small" data-action="seo-published">Все публикации ${icon('arrow')}</button></div>
+    <p class="hint">Кластеры, по которым статья написана и выложена на сайт. Сервис не предлагает их повторно.</p><ul class="seo-covered-list">${items}</ul></section>`;
+}
+
+// ---------- Баланс и тарифы по API: Z.AI (квота подписки или расчётный остаток) и Топвизор
+async function loadBalances(key, refresh = false) {
+  try { S.balances = await api(P(`/balances${refresh ? '?refresh=1' : ''}`)); } catch (error) { S.balances = { error: error.message }; }
+  if (key !== ctx.state.key) return;
+  const box = ctx.workspace.querySelector('#seo-balances');
+  if (box) box.outerHTML = balancesPanel();
+}
+function quotaMarkup(q) {
+  if (!q?.available) return '';
+  const bars = q.windows.map((w) => `<li><span class="seo-quota-label">${safe(w.label)}</span><span class="seo-quota-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${w.percent}" aria-label="${safe(w.label)}: использовано ${w.percent}%"><span style="width:${w.percent}%" class="${w.percent >= 90 ? 'bad' : w.percent >= 70 ? 'warn' : ''}"></span></span><span class="seo-quota-num">${w.percent}%${w.resetAt ? ` <span class="hint">· сброс ${safe(when(w.resetAt))}</span>` : ''}</span></li>`).join('');
+  return `<p><b>${safe(q.plan)}</b> <span class="hint">· тариф Z.AI</span></p><ul class="seo-quota">${bars}</ul>`;
+}
+function balancesPanel() {
+  const b = S.balances;
+  let body;
+  if (!b) body = '<p class="hint" role="status">Загружаем…</p>';
+  else if (b.error) body = `<p class="error">${safe(b.error)}</p>`;
+  else {
+    const zai = b.zai?.available ? quotaMarkup(b.zai) : `<p>${balanceLine(b.zaiEstimate)}</p>${b.zai?.note ? `<p class="hint">${safe(human(b.zai.note))}</p>` : ''}`;
+    const t = b.topvisor;
+    const tv = !b.topvisorConnected ? '<p class="hint">Топвизор не подключён.</p>'
+      : t?.error ? `<p class="error">${safe(human(t.error))}</p>`
+      : t ? `<p>Баланс: <b>${num.format(t.balance)} ₽</b>${t.tariff ? ` · тариф ${safe(t.tariff)}` : ''}</p>${t.note ? `<p class="hint">${safe(t.note)}${t.lastOperation ? ` Последняя операция — ${safe(when(t.lastOperation, { day: 'numeric', month: 'short', year: 'numeric' }))}.` : ''}</p>` : ''}` : '';
+    body = `<h3 class="seo-label">Z.AI</h3>${zai}<h3 class="seo-label">Топвизор</h3>${tv}`;
+  }
+  return `<section class="panel seo-card" id="seo-balances" aria-labelledby="seo-bal-title"><div class="seo-card-row"><h2 class="seo-card-title" id="seo-bal-title">Баланс и тарифы</h2><button type="button" class="btn text small" data-action="seo-balances-refresh">Обновить</button></div>${body}</section>`;
 }
 
 function analysisPanel() {
@@ -374,8 +421,9 @@ function tabContent() {
   if (data.error) return `<div class="seo-pad">${errorMarkup(data.error, 'seo-tab-retry')}</div>`;
   const limit = (list) => (S.showAll ? list : list.slice(0, ROWS_LIMIT));
   if (S.tab === 'clusters') {
-    const rows = [...data.rows].sort((x, y) => (x.status === 'rejected') - (y.status === 'rejected') || y.demand - x.demand);
-    if (!rows.length) return '<p class="seo-pad hint">Кластеров пока нет.</p>';
+    const closed = data.rows.filter((c) => c.status === 'published').length;
+    const rows = data.rows.filter((c) => c.status !== 'published').sort((x, y) => (x.status === 'rejected') - (y.status === 'rejected') || y.demand - x.demand);
+    if (!rows.length) return `<p class="seo-pad hint">${closed ? 'Все кластеры закрыты статьями — они в блоке «Закрыто статьями».' : 'Кластеров пока нет.'}</p>`;
     const body = limit(rows).map((c) => {
       const [label, tone] = CLUSTER_STATUS[c.status] || [c.status || '—', 'planned'];
       const restore = c.status === 'rejected' ? ` <button type="button" class="btn text small seo-inline-btn" data-action="seo-cluster-restore" data-id="${safe(c.id)}" aria-label="Вернуть тему «${safe(c.name)}»">Вернуть</button>` : '';
@@ -383,7 +431,17 @@ function tabContent() {
     }).join('');
     const need = rows.filter((c) => c.status === 'need_article').length;
     return `${tableWrap(['Кластер', 'Запросов', 'Спрос, мес.', 'Посадочная', 'Позиция', 'Статус'], body, rows.length, 'Кластеры и спрос')}
-      <div class="seo-card-foot"><span>Спрос — ${srcLabel('wordstat', 'Вордстат')}, позиции — ${srcLabel('topvisor', 'Топвизор')}, посадочные — ${srcLabel('crawl', 'обход сайта')}.</span><span>${plural(rows.length, 'кластер', 'кластера', 'кластеров')}, ждут статьи — ${num.format(need)}</span></div>`;
+      <div class="seo-card-foot"><span>Спрос — ${srcLabel('wordstat', 'Вордстат')}, позиции — ${srcLabel('topvisor', 'Топвизор')}, посадочные — ${srcLabel('crawl', 'обход сайта')}.</span><span>${plural(rows.length, 'кластер', 'кластера', 'кластеров')}, ждут статьи — ${num.format(need)}${closed ? `, закрыто статьями — ${num.format(closed)} (блок ниже)` : ''}</span></div>`;
+  }
+  if (S.tab === 'backlinks') {
+    const b = summary().backlinks;
+    if (!b) return `<p class="seo-pad hint">${summary().sources?.webmaster === 'real' ? 'Вебмастер не отдал внешние ссылки. Запустите анализ ещё раз позже.' : 'Внешние ссылки берутся из Яндекс Вебмастера: подключите его и запустите анализ.'}</p>`;
+    const rows = data.rows;
+    const trend = (b.history || []).length > 1 ? `, было ${num.format(b.history[0].value)} на ${safe(when(b.history[0].date, { day: 'numeric', month: 'short' }))}` : '';
+    const body = limit(rows).map((d) => `<tr><td class="seo-strong">${safe(d.domain)}</td><td>${n(d.links)}</td><td>${d.lastSeen ? safe(when(d.lastSeen, { day: 'numeric', month: 'short', year: 'numeric' })) : dash}</td><td class="seo-wrap-cell">${d.example ? `<a href="${safe(d.example)}" target="_blank" rel="noopener noreferrer">${safe(d.example.replace(/^https?:\/\//, '').slice(0, 70))}</a>` : dash}</td><td>${pathLink(d.target)}</td></tr>`).join('');
+    return `<div class="seo-pad"><p><strong>${num.format(b.total)}</strong> ${plural(b.total, 'внешняя ссылка', 'внешние ссылки', 'внешних ссылок').replace(/^\S+ /, '')} на сайт${trend}. Доноров в выборке: <strong>${num.format(rows.length)}</strong>${b.sampled < b.total ? ` (по ${num.format(b.sampled)} ссылкам)` : ''}.</p></div>
+      ${rows.length ? tableWrap(['Донор', 'Ссылок', 'Последний обход', 'Пример', 'Куда ведёт'], body, rows.length, 'Внешние ссылки по доменам') : ''}
+      <div class="seo-card-foot"><span>Ссылочный профиль — ${srcLabel('webmaster', 'Яндекс Вебмастер')}, выборка до 500 ссылок.</span></div>`;
   }
   if (S.tab === 'positions') {
     const rows = data.rows;
@@ -657,7 +715,8 @@ function previewMarkup() {
   const heroBlock = hero
     ? `<figure class="seo-hero"><img src="${safe(imageUrl(hero))}" alt="Главный экран статьи «${safe(a.title)}»"><figcaption>Обложка и главный экран · ${gen}${a.imagesStale ? ' · <span class="seo-bad-text">на картинке старый заголовок</span>' : ''}</figcaption></figure>`
     : a.status === 'generating' || isGenFail(a) ? '' : '<div class="seo-hero seo-hero-empty"><span>Картинки ещё нет</span></div>';
-  const tpl = a.previewUrl ? `<a class="seo-browser-link" href="${safe(a.previewUrl)}" target="_blank" rel="noopener">В шаблоне сервиса</a>` : '';
+  const tpl = (a.previewUrl ? `<a class="seo-browser-link" href="${safe(a.previewUrl)}" target="_blank" rel="noopener">В шаблоне сервиса</a>` : '')
+    + (a.html ? `<a class="seo-browser-link" href="/api/seo/articles/${safe(a.id)}/site-preview" target="_blank" rel="noopener" title="Страница статьи вашего сайта со стилями сайта, в ней — этот текст">В дизайне сайта</a>` : '');
   return `<section class="panel seo-preview" id="seo-preview" data-key="${safe(previewKey())}" aria-labelledby="seo-preview-label">
     <div class="seo-browser"><span class="seo-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="seo-address" title="${safe(domain() + path)}">${safe(domain())}${safe(path)}</span><span class="seo-browser-note" id="seo-preview-label">Так статья будет выглядеть на сайте</span>${tpl}</div>
     ${failNote}${heroBlock}${body}</section>`;
@@ -679,6 +738,16 @@ function factsMarkup() {
     <h3 class="seo-label">Мета</h3><dl class="seo-meta"><div><dt>Title <span class="${tlen > 70 ? 'seo-over' : ''}">${tlen} симв.</span></dt><dd>${safe(a.metaTitle) || '—'}</dd></div><div><dt>Description <span class="${dlen > 160 ? 'seo-over' : ''}">${dlen} симв.</span></dt><dd>${safe(a.metaDescription) || '—'}</dd></div></dl>
     ${stale}${cover ? `<h3 class="seo-label">Обложка для анонса</h3><img class="seo-cover-thumb" src="${safe(imageUrl(cover))}" alt="Обложка статьи «${safe(a.title)}»">` : ''}
     <p class="hint seo-version">Версия ${num.format(a.revision || 1)} · ${a.generator === 'zai' ? 'Z.AI · GLM' : 'демо-генератор'}${a.updatedAt ? ` · ${safe(when(a.updatedAt))}` : ''}</p></section>`;
+}
+
+// Без настоящих обложки и картинки главного экрана статья на сайт не уходит (тестовая публикация — можно).
+function imagesProblemBox(a, published = false) {
+  if (!a?.imagesProblem || a.status === 'generating') return '';
+  return `<div class="seo-warnbox" role="status"><p>${safe(a.imagesProblem)}</p><div class="seo-conn-actions">
+    <button type="button" class="btn small" data-action="seo-regen-images" data-id="${safe(a.id)}"${published ? ' data-published' : ''}>${icon('spark')} Перегенерировать картинки</button>${published ? '' : uploadButtons(a)}</div></div>`;
+}
+function uploadButtons(a) {
+  return [['cover', 'Своя обложка'], ['hero', 'Свой главный экран']].map(([role, label]) => `<label class="btn small seo-upload">${icon('upload')} ${label}<input type="file" accept="image/jpeg,image/png" class="seo-sr" data-seo-upload="${role}" data-id="${safe(a.id)}"></label>`).join('');
 }
 
 // ---------- Палитра картинок: до 5 цветов + акцент (свотч + hex + пипетка)
@@ -709,14 +778,15 @@ function paletteForm() {
 }
 
 // ---------- Картинки статьи: палитра статьи, «добавить / убрать / изменить», итоговые промпты
-function imagesMarkup() {
+function imagesMarkup(published = false) {
   const a = S.article;
-  if (!a || !['review', 'failed', 'approved'].includes(a.status)) return '<div id="seo-images"></div>';
+  if (!a || !['review', 'failed', 'approved', ...(published ? ['published'] : [])].includes(a.status)) return '<div id="seo-images"></div>';
   const spec = a.imageSpec || { add: [], remove: [], change: [] };
   const list = (title, items) => items.length ? `<p class="hint"><b>${title}:</b> ${items.map((item) => safe(item)).join('; ')}</p>` : '';
   const own = Boolean(a.paletteOverride);
-  return `<form class="panel seo-card" id="seo-images" data-seo-form="images" data-key="${safe(previewKey())}" aria-labelledby="seo-images-title"><h2 class="seo-card-title" id="seo-images-title">Картинки</h2>
-    <p class="hint">Текст статьи не меняется. Пожелания копятся: убранное не вернётся в следующих генерациях.</p>
+  return `<form class="${published ? 'seo-images-dialog' : 'panel seo-card'}" id="seo-images" data-seo-form="images" data-key="${safe(previewKey())}" aria-labelledby="seo-images-title"><h2 class="seo-card-title" id="seo-images-title">Картинки</h2>
+    <p class="hint">Текст статьи не меняется. Пожелания копятся: убранное не вернётся в следующих генерациях.${published ? ' Новые картинки сначала сохранятся в кабинете — на сайт их отправит кнопка «Догрузить картинки на сайт».' : ''}</p>
+    <div class="seo-conn-actions">${uploadButtons(a)}<span class="hint">JPEG или PNG, от 600×300, до 10 МБ.</span></div>
     ${list('Уже добавлено', spec.add)}${list('Убрано', spec.remove)}${list('Изменения', spec.change)}
     <label class="field"><span>Добавить на картинку</span><textarea name="add" rows="2" maxlength="1000" placeholder="По пункту в строке: септик в разрезе"></textarea></label>
     <label class="field"><span>Убрать с картинки</span><textarea name="remove" rows="2" maxlength="1000" placeholder="люди, машины"></textarea></label>
@@ -770,14 +840,15 @@ function actionsMarkup() {
     return `<section class="panel seo-card seo-decide" id="seo-review-actions" aria-label="Решение по статье">
       <button type="button" class="btn primary seo-wide" data-action="seo-regen" data-id="${safe(a.id)}">${icon('spark')} Повторить генерацию</button>
       <p class="hint">Статья с ошибкой генерации не публикуется.</p>
-      <div class="seo-decide-row"><button type="button" class="btn small seo-danger" data-action="seo-reject" data-id="${safe(a.id)}">Отклонить</button></div></section>`;
+      <div class="seo-decide-row"><button type="button" class="btn small seo-danger" data-action="seo-reject" data-id="${safe(a.id)}">Отклонить</button><button type="button" class="btn text small seo-danger-text" data-action="seo-delete" data-id="${safe(a.id)}">Удалить</button></div></section>`;
   }
   const locked = a.status !== 'review';
   const slot = a.scheduledAt ? `Выйдет ${safe(when(a.scheduledAt))}` : 'Выйдет в ближайший свободный слот';
   return `<section class="panel seo-card seo-decide" id="seo-review-actions" aria-label="Решение по статье">
     <button type="button" class="btn primary seo-wide" data-action="seo-approve" data-id="${safe(a.id)}" ${locked ? 'disabled' : ''}>${icon('check')} Утвердить</button>
     <p class="hint">${slot}</p>
-    <div class="seo-decide-row"><button type="button" class="btn small" data-action="seo-approve-now" data-id="${safe(a.id)}" ${locked ? 'disabled' : ''}>Опубликовать сейчас</button><button type="button" class="btn small" data-action="seo-edit" data-id="${safe(a.id)}" ${locked ? 'disabled' : ''}>${icon('pencil')} Править вручную</button><button type="button" class="btn small seo-danger" data-action="seo-reject" data-id="${safe(a.id)}" ${a.status === 'generating' ? 'disabled' : ''}>Отклонить</button></div>${tokensMarkup(a)}</section>`;
+    ${imagesProblemBox(a)}
+    <div class="seo-decide-row"><button type="button" class="btn small" data-action="seo-approve-now" data-id="${safe(a.id)}" ${locked ? 'disabled' : ''}>Опубликовать сейчас</button><button type="button" class="btn small" data-action="seo-edit" data-id="${safe(a.id)}" ${locked ? 'disabled' : ''}>${icon('pencil')} Править вручную</button><button type="button" class="btn small seo-danger" data-action="seo-reject" data-id="${safe(a.id)}" ${a.status === 'generating' ? 'disabled' : ''}>Отклонить</button><button type="button" class="btn text small seo-danger-text" data-action="seo-delete" data-id="${safe(a.id)}" ${a.status === 'generating' ? 'disabled' : ''}>Удалить</button></div>${tokensMarkup(a)}</section>`;
 }
 
 // Нижняя панель на узких экранах: решение доступно без прокрутки статьи.
@@ -798,6 +869,7 @@ function moreSheet() {
       ${isGenFail(a) ? '' : `<button type="button" class="btn" data-action="seo-approve-now" data-id="${safe(a.id)}" data-sheet ${locked ? 'disabled' : ''}>Опубликовать сейчас</button>
       <button type="button" class="btn" data-action="seo-edit" data-id="${safe(a.id)}" data-sheet ${locked ? 'disabled' : ''}>${icon('pencil')} Править вручную</button>`}
       <button type="button" class="btn seo-danger" data-action="seo-reject" data-id="${safe(a.id)}" data-sheet ${a.status === 'generating' ? 'disabled' : ''}>Отклонить</button>
+      <button type="button" class="btn seo-danger" data-action="seo-delete" data-id="${safe(a.id)}" data-sheet ${a.status === 'generating' ? 'disabled' : ''}>Удалить</button>
     </div></div>`;
   ctx.dialog.showModal();
   ctx.dialog.querySelector('.seo-sheet-body button:not([disabled])')?.focus();
@@ -816,6 +888,39 @@ function editDialog() {
   ctx.dialog.showModal();
 }
 
+// Картинки опубликованной статьи: текущие, своя загрузка, перегенерация с пожеланиями, догрузка на сайт.
+function pubImagesDialog() {
+  const a = S.article;
+  const thumbs = ['cover', 'hero'].map((role) => {
+    const img = a.images.find((i) => i.role === role);
+    const name = role === 'cover' ? 'Обложка' : 'Главный экран';
+    return `<figure class="seo-pub-image">${img ? `<img src="${safe(imageUrl(img))}" alt="${name} статьи «${safe(a.title)}»">` : '<div class="seo-hero-empty"><span>Нет</span></div>'}<figcaption>${name}${img ? ` · ${img.generator === 'zai' ? 'Z.AI' : img.generator === 'upload' ? 'загружена' : 'заглушка'}` : ''}</figcaption></figure>`;
+  }).join('');
+  const live = a.publishMode !== 'dry-run' && a.remoteId;
+  ctx.dialog.innerHTML = `<div class="seo-pubimg"><header class="dialog-head"><h2 class="section-title" id="dialog-title">Картинки: ${safe(a.title)}</h2>${ctx.closeButton()}</header>
+    <div class="dialog-body"><div class="seo-pub-images">${thumbs}</div>
+    ${a.imagesPending && live ? `<div class="seo-warnbox"><p>Новые картинки сохранены в кабинете, на сайте пока старые.</p><button type="button" class="btn small primary" data-action="seo-push-images" data-id="${safe(a.id)}" data-sheet>${icon('upload')} Догрузить картинки на сайт</button></div>` : ''}
+    ${imagesProblemBox(a, true)}${imagesMarkup(true)}</div></div>`;
+  if (!ctx.dialog.open) ctx.dialog.showModal();
+}
+async function deleteArticle(id) {
+  const a = S.articles.find((x) => x.id === id) || (S.article?.id === id ? S.article : null) || normArticle(await api(`/seo/articles/${id}`));
+  const live = (a.status === 'published' || isPubFail(a)) && a.publishMode !== 'dry-run' && a.remoteId;
+  const where = { 'wp-posts': 'Запись уйдёт в корзину WordPress — её можно восстановить из админки.', 'wp-cpt-existing': 'Запись уйдёт в корзину WordPress — её можно восстановить из админки.', 'wp-plugin': 'Запись уйдёт в корзину WordPress — её можно восстановить из админки.',
+    'modx-parent': 'Ресурс MODX уйдёт в корзину (снимается с публикации).', 'static-dir': 'Страница статьи удалится с сервера, адрес — из sitemap.xml и списка статей.', hook: 'Приёмник удалит статью (действие delete).' }[a.targetType] || 'Статья удалится с сайта.';
+  const values = await confirmDialog({
+    title: 'Удалить статью?', danger: true, confirm: 'Удалить',
+    body: `<p>«${safe(a.title)}» удалится из сервиса вместе с картинками и историей. Тема снова станет доступна для новой статьи.</p>
+      ${live ? `<label class="seo-check"><input type="checkbox" name="fromSite" checked> Удалить и с сайта</label><p class="hint">${safe(where)} Чужие записи сервис не трогает.</p>` : a.publishMode === 'dry-run' ? '<p class="hint">Это тестовая публикация — на сайте статьи нет.</p>' : ''}`,
+  });
+  if (!values) return false;
+  const res = await api(`/seo/articles/${id}`, 'DELETE', { fromSite: values.get('fromSite') === 'on' });
+  notify(res.site === 'removed' ? 'Статья удалена из сервиса и с сайта.' : res.site === 'missing' ? 'Статья удалена из сервиса. На сайте её уже не было.' : res.site === 'kept' ? 'Статья удалена из сервиса, на сайте она осталась.' : 'Статья удалена.');
+  if (S.current === id) { S.current = ''; S.article = null; setArticleParam(''); }
+  delete S.tabRows.clusters; delete S.tabRows.positions;
+  return true;
+}
+
 // ================= ОПУБЛИКОВАНО
 async function loadPublished(key, focus) {
   const [, list] = await Promise.all([loadProject(), api(P('/articles'))]);
@@ -824,11 +929,11 @@ async function loadPublished(key, focus) {
   S.articles = list.map(normArticle);
   reportPublishing(before, S.articles);
   paint('seo-published', key, publishedMarkup(), focus);
-  if (S.articles.some((a) => a.status === 'publishing')) poll('seo-published', key, () => loadPublished(key), 4000);
+  if (S.articles.some((a) => a.status === 'publishing' || a.imagesPushing || a.imageRegen)) poll('seo-published', key, () => loadPublished(key), 4000);
 }
 
 function publishedMarkup() {
-  const items = S.articles.filter((a) => a.status === 'published' || a.status === 'publishing' || isPubFail(a))
+  const items = S.articles.filter((a) => a.status === 'published' || a.status === 'publishing' || a.imageRegen || isPubFail(a))
     .sort((x, y) => (isPubFail(y) - isPubFail(x)) || String(y.publishedAt || y.updatedAt || '').localeCompare(String(x.publishedAt || x.updatedAt || '')));
   const head = `<header class="page-head"><div><h1 tabindex="-1">Опубликовано</h1><p class="lede">Статьи, которые сервис выложил на ${safe(domain() || 'сайт')}, и неудачные попытки.</p></div></header>`;
   if (!items.length) return `${head}<div class="panel seo-empty seo-empty-big"><span class="seo-empty-icon" aria-hidden="true">${icon('sheet')}</span><div><h2 class="section-title">Публикаций пока нет</h2><p class="hint">Утвердите статью в очереди — после выхода она появится здесь.</p></div><button type="button" class="btn primary" data-action="seo-review">Открыть очередь</button></div>`;
@@ -849,12 +954,16 @@ function publishedMarkup() {
     if (a.status === 'publishing') state = badge('Публикуется…', 'strengthen');
     if (isPubFail(a)) state = badge('Ошибка публикации', 'failed');
     if (a.siteChanged) state = badge('Изменена на сайте', 'need');
+    if (a.imageRegen) state = badge('Картинки генерируются…', 'strengthen');
+    else if (a.imagesPushing) state = badge('Картинки отправляются…', 'strengthen');
+    else if (a.imagesPending && a.status === 'published') state += badge('Новые картинки не на сайте', 'need');
     const date = a.publishedAt ? `<time datetime="${safe(a.publishedAt)}">${safe(when(a.publishedAt, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</time>` : '';
     const missing = a.status === 'published' && a.siteFound === false
       ? `<p class="seo-warnbox">Не найдена на сайте: адрес ответил ${a.siteHttp ? `HTTP ${safe(a.siteHttp)}` : 'ошибкой соединения'}. Проверьте, что запись опубликована и адрес открывается, затем нажмите «Сверить снова».</p>` : '';
     const gone = a.siteExists === false ? '<p class="hint">Записи на сайте нет — её удалили. При повторной публикации она создастся заново.</p>' : '';
     const changed = a.siteChanged ? `<p class="seo-warnbox">Текст правили на сайте после публикации${a.siteCheckedAt ? ` (сверено ${safe(when(a.siteCheckedAt))})` : ''}. Сервис не перезапишет запись без вашего решения.</p>` : '';
-    const error = isPubFail(a) && !a.siteChanged ? `<p class="error">${safe(human(a.error) || 'Не удалось выложить статью.')}</p>` : changed;
+    const error = (isPubFail(a) && !a.siteChanged ? `<p class="error">${safe(human(a.error) || 'Не удалось выложить статью.')}</p>` : changed)
+      + (a.status === 'published' && a.error ? `<p class="seo-warnbox">${safe(human(a.error))}</p>` : '');
     const label = `«${safe(a.title)}»`;
     let retry = isPubFail(a) && !a.siteChanged ? `<button type="button" class="btn small" data-action="seo-retry" data-id="${safe(a.id)}" aria-label="Повторить публикацию ${label}">Повторить публикацию</button>` : '';
     if (isPubFail(a) && a.errorCode === 'slug_taken') retry = `<button type="button" class="btn small" data-action="seo-new-slug" data-id="${safe(a.id)}" aria-label="Опубликовать с другим адресом ${label}">Опубликовать с другим адресом</button>`;
@@ -863,8 +972,14 @@ function publishedMarkup() {
     else if (a.status === 'published' && a.publishMode !== 'dry-run' && a.remoteId) retry = `<button type="button" class="btn text small" data-action="seo-check-site" data-id="${safe(a.id)}" aria-label="Сверить с сайтом ${label}">Сверить с сайтом</button><button type="button" class="btn small" data-action="seo-republish" data-id="${safe(a.id)}" aria-label="Обновить на сайте ${label}">Обновить на сайте</button>`;
     // Тестовая публикация, а цель уже настроена — можно отправить на сайт.
     else if (a.status === 'published' && a.publishMode === 'dry-run' && S.data?.site?.target?.type) retry = `<button type="button" class="btn small" data-action="seo-republish" data-id="${safe(a.id)}" aria-label="Отправить на сайт ${label}">Отправить на сайт</button>`;
+    const liveNow = a.status === 'published' && a.publishMode !== 'dry-run' && a.remoteId;
+    if (a.imageRegen || a.imagesPushing) retry = '';
+    if (liveNow && a.imagesPending && !a.imagesPushing && !a.imageRegen) retry = `<button type="button" class="btn small primary" data-action="seo-push-images" data-id="${safe(a.id)}" aria-label="Догрузить картинки на сайт ${label}">${icon('upload')} Догрузить картинки на сайт</button>${retry}`;
     if (a.status === 'published' || a.siteChanged) retry += `<button type="button" class="btn text small" data-action="seo-pub-edit" data-id="${safe(a.id)}" aria-label="Править ${label}">${icon('pencil')} Править</button>`;
-    return `<li class="seo-pub${isPubFail(a) && !a.siteChanged ? ' failed' : ''}${a.siteChanged ? ' changed' : ''}"><div class="seo-pub-main"><h2 class="seo-pub-title">${safe(a.title)}</h2><div class="seo-pub-meta">${[date, link].filter(Boolean).join('<span aria-hidden="true">·</span>')}</div>${error}${gone}${missing}</div><div class="seo-pub-side">${state}${retry}</div></li>`;
+    if (a.status === 'published' && !a.imagesPushing) retry += `<button type="button" class="btn text small" data-action="seo-pub-images" data-id="${safe(a.id)}" aria-label="Картинки ${label}">${icon('spark')} Картинки</button>`;
+    if (!a.imageRegen && !a.imagesPushing && a.status !== 'publishing') retry += `<button type="button" class="btn text small seo-danger-text" data-action="seo-delete" data-id="${safe(a.id)}" aria-label="Удалить ${label}">Удалить</button>`;
+    const cover = a.images.find((i) => i.role === 'cover');
+    return `<li class="seo-pub${isPubFail(a) && !a.siteChanged ? ' failed' : ''}${a.siteChanged ? ' changed' : ''}">${cover ? `<img class="seo-pub-thumb" src="${safe(imageUrl(cover))}" alt="" loading="lazy">` : ''}<div class="seo-pub-main"><h2 class="seo-pub-title">${safe(a.title)}</h2><div class="seo-pub-meta">${[date, link].filter(Boolean).join('<span aria-hidden="true">·</span>')}</div>${error}${gone}${missing}</div><div class="seo-pub-side">${state}${retry}</div></li>`;
   }).join('');
   return `${head}${dry ? '<p class="notice seo-gap">Тестовые публикации сохранены на сервере кабинета, а не на сайте: SSH не настроен, статья сделана демо-генератором или включён тестовый режим.</p>' : ''}<ul class="panel seo-pubs">${rows}</ul>`;
 }
@@ -1043,9 +1158,43 @@ function repaintTarget(focusSel) {
   if (focusSel) ctx.workspace.querySelector(focusSel)?.focus();
 }
 
+// ================= УЛУЧШЕНИЯ СЕРВИСА: «Идея или ошибка»
+const FEEDBACK_KIND = { idea: ['Идея', 'planned'], bug: ['Ошибка', 'failed'] };
+const FEEDBACK_STATUS = [['new', 'Новое'], ['planned', 'В планах'], ['done', 'Сделано'], ['rejected', 'Не будем']];
+async function loadFeedback(key, focus) {
+  S.feedback = await api('/seo/feedback');
+  if (key !== ctx.state.key) return;
+  paint('seo-feedback', key, feedbackMarkup(), focus);
+}
+function feedbackMarkup() {
+  const list = S.feedback || [];
+  const filter = S.feedbackFilter || 'open';
+  const shown = list.filter((f) => filter === 'all' || (filter === 'open' ? ['new', 'planned'].includes(f.status) : f.kind === filter));
+  const tabs = [['open', 'Открытые'], ['idea', 'Идеи'], ['bug', 'Ошибки'], ['all', 'Все']].map(([id, label]) => `<button type="button" class="seo-seg" data-action="seo-feedback-filter" data-id="${id}" aria-pressed="${filter === id}">${label} · ${list.filter((f) => id === 'all' || (id === 'open' ? ['new', 'planned'].includes(f.status) : f.kind === id)).length}</button>`).join('');
+  const items = shown.map((f) => {
+    const [kind, tone] = FEEDBACK_KIND[f.kind] || [f.kind, 'planned'];
+    const options = FEEDBACK_STATUS.map(([id, label]) => `<option value="${id}" ${f.status === id ? 'selected' : ''}>${label}</option>`).join('');
+    const where = [f.projectName, views[f.view] || ''].filter(Boolean).join(' · ');
+    return `<li class="seo-pub seo-feedback-item${f.status === 'done' || f.status === 'rejected' ? ' seo-row-muted' : ''}"><div class="seo-pub-main"><p>${badge(kind, tone)} <span class="hint">${safe(when(f.createdAt))}${where ? ` · ${safe(where)}` : ''}</span></p><p class="seo-feedback-text">${safe(f.text)}</p></div>
+      <div class="seo-pub-side"><label class="field seo-feedback-status"><span class="seo-sr">Статус</span><select data-seo-feedback-status data-id="${safe(f.id)}">${options}</select></label><button type="button" class="btn text small seo-danger-text" data-action="seo-feedback-delete" data-id="${safe(f.id)}">Удалить</button></div></li>`;
+  }).join('');
+  return `<header class="page-head seo-head"><div><h1 tabindex="-1">Улучшения сервиса</h1><p class="lede">Идеи и ошибки, оставленные кнопкой «Идея или ошибка». Хранятся в базе кабинета.</p></div><div class="seo-actions"><button type="button" class="btn primary" data-action="seo-feedback-new">${icon('plus')} Идея или ошибка</button></div></header>
+    <div class="seo-segmented seo-gap" role="group" aria-label="Фильтр">${tabs}</div>
+    ${items ? `<ul class="panel seo-pubs">${items}</ul>` : '<div class="panel seo-empty"><p class="hint">Здесь пока пусто.</p></div>'}`;
+}
+function feedbackDialog() {
+  ctx.dialog.innerHTML = `<form data-seo-form="feedback"><header class="dialog-head"><h2 class="section-title" id="dialog-title">Идея или ошибка</h2>${ctx.closeButton()}</header>
+    <div class="dialog-body"><fieldset class="seo-radios"><legend>Что это</legend><div class="pills"><label class="pill"><input type="radio" name="kind" value="idea" checked>Идея, улучшение</label><label class="pill"><input type="radio" name="kind" value="bug">Ошибка, баг</label></div></fieldset>
+    <label class="field"><span>Опишите</span><textarea name="text" rows="5" maxlength="4000" required placeholder="Что хотелось бы улучшить или что сломалось: где, что нажали, что ожидали"></textarea></label>
+    <p class="hint">Сохранится во вкладке «Улучшения сервиса» вместе с текущим сайтом и экраном.</p><p class="error" role="alert" data-error hidden></p></div>
+    <footer class="dialog-foot"><button type="button" class="btn" data-action="close">Отмена</button><button type="submit" class="btn primary">Отправить</button></footer></form>`;
+  ctx.dialog.showModal();
+  ctx.dialog.querySelector('textarea').focus();
+}
+
 // ================= ИИ И КЛЮЧИ (общие для кабинета)
 async function loadAi(key, focus) {
-  S.ai = await api('/settings/ai');
+  [S.ai, S.aiQuota] = await Promise.all([api('/settings/ai'), api('/settings/ai/quota').catch((error) => ({ available: false, note: error.message }))]);
   if (S.aiTab === 'usage') await loadUsage();
   if (key !== ctx.state.key) return;
   paint('seo-ai', key, aiMarkup(), focus);
@@ -1132,7 +1281,8 @@ function aiSettingsMarkup(tabs) {
       <label class="field"><span>Лимит в месяц</span><input name="monthlyLimit" type="number" min="0" max="1000" value="${safe(img.monthlyLimit ?? 30)}"></label></div>
     </section>
     <section class="panel seo-card" aria-labelledby="seo-ai-balance"><h2 class="seo-card-title" id="seo-ai-balance">Баланс</h2>
-      <p class="hint">У Z.AI нет API баланса, поэтому остаток расчётный: пакет минус токены, которые сервис учёл с даты начала периода (тексты, перегенерации, пакеты постов).</p>
+      ${S.aiQuota?.available ? `${quotaMarkup(S.aiQuota)}<p class="hint">Тариф и квота — по API Z.AI (метод мониторинга подписки${S.aiQuota.checkedAt ? `, обновлено ${safe(when(S.aiQuota.checkedAt))}` : ''}).</p>` : `<p class="hint">${safe(human(S.aiQuota?.note || ''))}</p>`}
+      <p class="hint">Для оплаты по токенам Z.AI не отдаёт баланс по API, поэтому остаток расчётный: пакет минус токены, которые сервис учёл с даты начала периода (тексты, перегенерации, пакеты постов).</p>
       <div class="seo-grid-2"><label class="field"><span>Пакет токенов</span><input name="tokenPackage" type="number" min="0" step="1000" value="${safe(a.tokenPackage || '')}" placeholder="например 10000000"></label>
       <label class="field"><span>Дата начала периода</span><input name="periodStart" type="date" value="${safe(a.periodStart || '')}"></label></div>
       <p>${balanceLine(a.balance)}</p>
@@ -1353,7 +1503,8 @@ export async function click(action, button) {
   if (action === 'seo-regen' || action === 'seo-regen-images') {
     button.disabled = true;
     const images = action === 'seo-regen-images';
-    await api(`/seo/articles/${id}/regenerate`, 'POST', images ? { target: 'images', note: 'Обновить картинки под новый заголовок' } : { target: 'both', note: '' });
+    await api(`/seo/articles/${id}/regenerate`, 'POST', images ? { target: 'images', note: button.hasAttribute('data-published') || S.articles.find((x) => x.id === id)?.imagesProblem ? '' : 'Обновить картинки под новый заголовок' } : { target: 'both', note: '' });
+    if (ctx.dialog.open) ctx.dialog.close();
     notify(images ? 'Перерисовываем картинки.' : 'Генерируем статью заново.');
     return reload();
   }
@@ -1402,6 +1553,37 @@ export async function click(action, button) {
     return reload();
   }
   if (action === 'seo-edit') return editDialog();
+  if (action === 'seo-delete') {
+    if (await deleteArticle(id)) return reload('h1');
+    return;
+  }
+  if (action === 'seo-push-images') {
+    button.disabled = true;
+    try { await api(`/seo/articles/${id}/push-images`, 'POST', {}); } finally { button.disabled = false; }
+    if (ctx.dialog.open) ctx.dialog.close();
+    notify('Отправляем картинки на сайт. Текст статьи не меняется.');
+    return reload();
+  }
+  if (action === 'seo-pub-images') {
+    S.article = normArticle(await api(`/seo/articles/${id}`));
+    S.pubImages = id;
+    return pubImagesDialog();
+  }
+  if (action === 'seo-feedback-new') return feedbackDialog();
+  if (action === 'seo-feedback-filter') { S.feedbackFilter = id; return void paint('seo-feedback', ctx.state.key, feedbackMarkup(), `[data-action="seo-feedback-filter"][data-id="${id}"]`); }
+  if (action === 'seo-feedback-delete') {
+    const ok = await confirmDialog({ title: 'Удалить запись?', body: '<p>Идея или ошибка удалится из списка.</p>', confirm: 'Удалить', danger: true });
+    if (!ok) return;
+    await api(`/seo/feedback/${id}`, 'DELETE');
+    S.feedback = S.feedback.filter((f) => f.id !== id);
+    return void paint('seo-feedback', ctx.state.key, feedbackMarkup(), 'h1');
+  }
+  if (action === 'seo-balances-refresh') {
+    S.balances = null;
+    const box = ctx.workspace.querySelector('#seo-balances');
+    if (box) box.outerHTML = balancesPanel();
+    return loadBalances(ctx.state.key, true);
+  }
   if (action === 'seo-pub-edit') {
     S.article = normArticle(await api(`/seo/articles/${id}`));
     S.pubEditing = id;
@@ -1698,6 +1880,15 @@ async function onSubmit(event) {
       delete S.tabRows.clusters; delete S.tabRows.positions;
       if (ctx.state.view === 'seo-review') reload(); else ctx.navigate('seo-review');
     }
+    if (type === 'feedback') {
+      const text = String(values.get('text') || '').trim();
+      if (!text) throw new Error('Опишите идею или ошибку.');
+      const made = await api('/seo/feedback', 'POST', { kind: values.get('kind'), text, projectId: pid() || null, view: ctx.state.view });
+      ctx.dialog.close();
+      notify('Спасибо! Сохранено во вкладке «Улучшения сервиса».');
+      if (ctx.state.view === 'seo-feedback') { S.feedback = [made, ...(S.feedback || [])]; paint('seo-feedback', ctx.state.key, feedbackMarkup()); }
+      return;
+    }
     if (type === 'usage') {
       S.usageFilter = { from: values.get('from') || '', to: values.get('to') || '', projectId: values.get('projectId') || '' };
       await loadUsage();
@@ -1718,7 +1909,11 @@ async function onSubmit(event) {
       if (String(values.get('promptHero') || '').trim() !== (a.imagePrompts?.hero || '').trim()) prompts.hero = values.get('promptHero');
       if (Object.keys(prompts).length) body.prompts = prompts;
       await api(`/seo/articles/${a.id}/regenerate`, 'POST', body);
-      notify('Перегенерируем картинки, текст не меняется.');
+      if (a.status === 'published') {
+        ctx.dialog.close();
+        S.pubImages = null;
+        notify('Перегенерируем картинки. На сайте пока старые — после генерации нажмите «Догрузить картинки на сайт».');
+      } else notify('Перегенерируем картинки, текст не меняется.');
       return void reload();
     }
     if (type === 'refine') {
@@ -1811,6 +2006,25 @@ function onInput(event) {
 }
 async function onChange(event) {
   const t = event.target;
+  if (t.matches?.('[data-seo-feedback-status]')) {
+    try {
+      const updated = await api(`/seo/feedback/${t.dataset.id}`, 'PUT', { status: t.value });
+      S.feedback = S.feedback.map((f) => (f.id === updated.id ? updated : f));
+      notify('Статус сохранён.');
+    } catch (error) { notify(error.message); }
+    return;
+  }
+  if (t.matches?.('[data-seo-upload]')) {
+    const file = t.files?.[0];
+    if (!file) return;
+    const { seoUpload: role, id } = t.dataset;
+    try { await api(`/seo/articles/${id}/images/${role}`, 'POST', file); } catch (error) { t.value = ''; return notify(error.message); }
+    const article = normArticle(await api(`/seo/articles/${id}`));
+    notify(article.status === 'published' && article.publishMode !== 'dry-run' ? 'Картинка сохранена в кабинете. Чтобы она появилась на сайте, нажмите «Догрузить картинки на сайт».' : 'Картинка сохранена.');
+    if (S.pubImages === id && ctx.dialog.open) { S.article = article; return pubImagesDialog(); }
+    if (ctx.dialog.open) ctx.dialog.close();
+    return reload();
+  }
   if (t.matches?.('[data-seo-enabled]')) {
     try { await toggleEnabled(t); } catch (error) { notify(error.message); }
     return;
@@ -1890,6 +2104,8 @@ export function init(context) {
   document.addEventListener('input', onInput);
   document.addEventListener('keydown', onKeydown);
   setInterval(() => { if (!document.hidden && !ctx.state.view.startsWith('seo-')) refreshCount(); }, 60_000);
+  // Плавающая кнопка «Идея или ошибка» — на всех экранах кабинета.
+  if (!document.querySelector('.seo-fab')) document.body.insertAdjacentHTML('beforeend', `<button type="button" class="seo-fab" data-action="seo-feedback-new" aria-haspopup="dialog">${icon('spark')}<span>Идея или ошибка</span></button>`);
 }
 
 export function projectChanged() {

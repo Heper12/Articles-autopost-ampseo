@@ -216,32 +216,11 @@ class AMP_Content {
         'amp_links' => wp_json_encode(array_values((array)($p['links'] ?? array())), JSON_UNESCAPED_UNICODE),
         'amp_meta_title' => (string)($p['metaTitle'] ?? ''), 'amp_meta_description' => (string)($p['metaDescription'] ?? ''),
       );
-      // Картинки: та же картинка (sha1) не грузится повторно; изображение записи, заменённое редактором, не трогаем.
-      // options.featured: cover | hero | none — какая картинка станет изображением записи; options.heroInContent — вставить hero в начало текста.
       $options = (array)($p['options'] ?? array());
-      $featured_role = in_array($options['featured'] ?? 'cover', array('cover', 'hero', 'none'), true) ? ($options['featured'] ?? 'cover') : 'cover';
-      foreach ((array)($p['images'] ?? array()) as $role => $image) {
-        if (!in_array($role, array('cover', 'hero'), true)) continue;
-        $bytes = self::image_bytes($image, $allow_paths);
-        if ($bytes === '') continue;
-        $hash = sha1($bytes);
-        $previous = (int)get_post_meta($id, $role === 'cover' ? '_amp_cover_id' : 'amp_hero_id', true);
-        $reused = $previous && (string)get_post_meta($previous, '_amp_hash', true) === $hash;
-        $attachment = $reused ? $previous : self::attach($id, $image, $bytes, $hash);
-        if (!$attachment) continue;
-        if ($role === 'cover') update_post_meta($id, '_amp_cover_id', $attachment);
-        else $meta['amp_hero_id'] = (string)$attachment;
-        if ($role === $featured_role) {
-          $thumbnail = (int)get_post_thumbnail_id($id);
-          $ours = array((int)get_post_meta($id, '_amp_cover_id', true), (int)($meta['amp_hero_id'] ?? 0), $previous);
-          $editor_changed = $thumbnail && !in_array($thumbnail, $ours, true);
-          if (!$editor_changed) set_post_thumbnail($id, $attachment);
-        }
-        if (!$reused && $previous && (int)get_post_thumbnail_id($id) !== $previous) wp_delete_attachment($previous, true);
-      }
+      self::apply_images($id, $p, $allow_paths, $meta);
       if (!empty($options['heroInContent']) && !empty($meta['amp_hero_id']) && function_exists('wp_get_attachment_url')) {
         $hero_url = wp_get_attachment_url((int)$meta['amp_hero_id']);
-        if ($hero_url) wp_update_post(wp_slash(array('ID' => $id, 'post_content' => '<p class="amp-hero"><img src="' . esc_url($hero_url) . '" alt="' . esc_attr(wp_strip_all_tags($p['title'])) . '"></p>' . "\n" . wp_kses_post($p['content']))));
+        if ($hero_url) wp_update_post(wp_slash(array('ID' => $id, 'post_content' => self::hero_block($hero_url, $p['title']) . wp_kses_post($p['content']))));
       }
       $seo = self::seo_plugin();
       if ($seo === 'yoast') { update_post_meta($id, '_yoast_wpseo_title', $meta['amp_meta_title']); update_post_meta($id, '_yoast_wpseo_metadesc', $meta['amp_meta_description']); }
@@ -256,6 +235,82 @@ class AMP_Content {
     } finally {
       amp_content_writing(false);
     }
+  }
+
+  public static function hero_block($url, $title) {
+    return '<p class="amp-hero"><img src="' . esc_url($url) . '" alt="' . esc_attr(wp_strip_all_tags((string)$title)) . '"></p>' . "\n";
+  }
+
+  /**
+   * Картинки статьи: та же картинка (sha1) не грузится повторно; изображение записи, заменённое редактором, не трогаем.
+   * options.featured: cover | hero | none — какая картинка станет изображением записи. $meta получает amp_hero_id.
+   */
+  private static function apply_images($id, $p, $allow_paths, &$meta) {
+    $options = (array)($p['options'] ?? array());
+    $featured_role = in_array($options['featured'] ?? 'cover', array('cover', 'hero', 'none'), true) ? ($options['featured'] ?? 'cover') : 'cover';
+    if (!isset($meta['amp_hero_id']) && get_post_meta($id, 'amp_hero_id', true)) $meta['amp_hero_id'] = (string)get_post_meta($id, 'amp_hero_id', true);
+    foreach ((array)($p['images'] ?? array()) as $role => $image) {
+      if (!in_array($role, array('cover', 'hero'), true)) continue;
+      $bytes = self::image_bytes($image, $allow_paths);
+      if ($bytes === '') continue;
+      $hash = sha1($bytes);
+      $previous = (int)get_post_meta($id, $role === 'cover' ? '_amp_cover_id' : 'amp_hero_id', true);
+      $reused = $previous && (string)get_post_meta($previous, '_amp_hash', true) === $hash;
+      $attachment = $reused ? $previous : self::attach($id, $image, $bytes, $hash);
+      if (!$attachment) continue;
+      if ($role === 'cover') update_post_meta($id, '_amp_cover_id', $attachment);
+      else $meta['amp_hero_id'] = (string)$attachment;
+      if ($role === $featured_role) {
+        $thumbnail = (int)get_post_thumbnail_id($id);
+        $ours = array((int)get_post_meta($id, '_amp_cover_id', true), (int)($meta['amp_hero_id'] ?? 0), $previous);
+        $editor_changed = $thumbnail && !in_array($thumbnail, $ours, true);
+        if (!$editor_changed) set_post_thumbnail($id, $attachment);
+      }
+      if (!$reused && $previous && (int)get_post_thumbnail_id($id) !== $previous) wp_delete_attachment($previous, true);
+    }
+  }
+
+  /**
+   * Только картинки (сервис 1.1+): изображение записи и картинка в начале текста. Остальной текст и правки редактора не трогаются.
+   * @return array {exists, id, checksum, changed} — changed: текст правили на сайте (метку checksum не обновляем).
+   */
+  public static function update_images($amp_id, $p, $allow_paths = false) {
+    $id = self::find($amp_id);
+    if (!$id) return array('exists' => false);
+    amp_content_writing(true);
+    try {
+      $post = get_post($id);
+      $changed = amp_content_checksum($post->post_content) !== (string)get_post_meta($id, 'amp_checksum', true);
+      $old_hero = (int)get_post_meta($id, 'amp_hero_id', true);
+      $meta = array();
+      self::apply_images($id, $p, $allow_paths, $meta);
+      $options = (array)($p['options'] ?? array());
+      $hero = (int)($meta['amp_hero_id'] ?? 0);
+      if (!empty($options['heroInContent']) && $hero && $hero !== $old_hero && function_exists('wp_get_attachment_url')) {
+        $url = wp_get_attachment_url($hero);
+        $content = (string)$post->post_content;
+        $block = self::hero_block($url, $post->post_title);
+        $next = preg_match('~^<p class="amp-hero">.*?</p>\n?~s', $content) ? preg_replace('~^<p class="amp-hero">.*?</p>\n?~s', $block, $content, 1) : $block . $content;
+        wp_update_post(wp_slash(array('ID' => $id, 'post_content' => $next)));
+      }
+      if ($hero) update_post_meta($id, 'amp_hero_id', (string)$hero);
+      $checksum = amp_content_checksum(get_post($id)->post_content);
+      if (!$changed) update_post_meta($id, 'amp_checksum', $checksum);
+      self::log('images', $id, 'Картинки обновлены сервисом');
+      return array('exists' => true, 'id' => (int)$id, 'checksum' => $checksum, 'changed' => $changed);
+    } finally {
+      amp_content_writing(false);
+    }
+  }
+
+  /** Удаление статьи сервисом — в корзину (восстанавливается из админки). */
+  public static function remove($amp_id) {
+    $id = self::find($amp_id);
+    if (!$id) return array('exists' => false);
+    amp_content_writing(true);
+    try { $ok = (bool)wp_trash_post($id); } finally { amp_content_writing(false); }
+    self::log('delete', $id, 'Статья удалена сервисом (в корзину)');
+    return array('exists' => true, 'removed' => $ok, 'id' => (int)$id);
   }
 
   /** Байты картинки: base64 (data) или путь (только CLI); SVG в медиатеку не грузим (безопасность). */
@@ -288,7 +343,12 @@ class AMP_Content {
     register_rest_route(self::NS, '/articles/(?P<id>[\w-]{1,64})', array(
       array('methods' => 'GET', 'callback' => array(__CLASS__, 'rest_status'), 'permission_callback' => $auth),
       array('methods' => 'PUT', 'callback' => array(__CLASS__, 'rest_publish'), 'permission_callback' => $auth),
+      array('methods' => 'DELETE', 'callback' => function ($request) { return rest_ensure_response(self::remove($request->get_param('id'))); }, 'permission_callback' => $auth),
     ));
+    register_rest_route(self::NS, '/articles/(?P<id>[\w-]{1,64})/images', array('methods' => 'POST', 'permission_callback' => $auth, 'callback' => function ($request) {
+      $payload = json_decode($request->get_body(), true);
+      return rest_ensure_response(self::update_images($request->get_param('id'), is_array($payload) ? $payload : array(), false));
+    }));
     register_rest_route(self::NS, '/ping', array('methods' => 'GET', 'callback' => function () {
       return array('ok' => true, 'version' => AMP_CONTENT_VERSION, 'postType' => self::target_post_type());
     }, 'permission_callback' => $auth));

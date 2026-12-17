@@ -43,6 +43,9 @@ function wp_insert_attachment($a, $file, $parent) { $id = $GLOBALS['next']++; $G
 function wp_generate_attachment_metadata($id, $f) { return array(); } function wp_update_attachment_metadata($id, $m) {} function get_the_title($id) { return 't'; }
 function wp_delete_attachment($id, $force) { $GLOBALS['deleted'][] = $id; unset($GLOBALS['posts'][$id]); }
 function register_post_meta() {} function delete_post_meta_stub() {}
+function wp_trash_post($id) { $GLOBALS['trashed'][] = $id; $GLOBALS['posts'][$id]['post_status'] = 'trash'; return true; }
+function wp_get_attachment_url($id) { return 'https://site.test/u/' . $id . '.jpg'; }
+function esc_url($u) { return $u; } function esc_attr($v) { return htmlspecialchars($v, ENT_QUOTES); }
 function current_user_can($c) { return false; }
 class WP_Error { public $code; public $message; function __construct($c = '', $m = '', $d = null) { $this->code = $c; $this->message = $m; } function get_error_message() { return $this->message; } }
 class Req { public $h; public $m; public $r; public $b; public $p; function __construct($h, $m, $r, $b, $p = array()) { $this->h = $h; $this->m = $m; $this->r = $r; $this->b = $b; $this->p = $p; }
@@ -129,6 +132,26 @@ $ok('rest confirm allows slug', AMP_Content::guard_post(array('post_type' => 'am
 AMP_Content::rest_reset_confirm((object)array('ID' => $id));
 AMP_Content::rest_guard((object)array('ID' => $id), new Req(array(), 'POST', '', '', array('meta' => array())));
 $ok('rest without confirm reverts', AMP_Content::guard_post(array('post_type' => 'amp_article', 'post_name' => 'novyi2'), array('ID' => $id))['post_name'] === 'zagolovok');
+
+// 10. Только картинки (1.1): текст и правки редактора не трогаются, hero в начале текста заменяется; удаление — в корзину
+$GLOBALS['thumb'] = array();
+$hp = array_merge($payload, array('ampId' => 'im-2', 'slug' => 'im2', 'options' => array('heroInContent' => true), 'images' => array('cover' => array('name' => 'c.jpg', 'type' => 'image/jpeg', 'data' => base64_encode('C1')), 'hero' => array('name' => 'h.jpg', 'type' => 'image/jpeg', 'data' => base64_encode('H1')))));
+$pub = AMP_Content::publish($hp);
+$pid = $pub['id'];
+$ok('hero in content on publish', strpos($GLOBALS['posts'][$pid]['post_content'], '<p class="amp-hero"><img src="https://site.test/u/') === 0);
+$hp['images']['hero']['data'] = base64_encode('H2');
+$up = AMP_Content::update_images('im-2', $hp);
+$content = $GLOBALS['posts'][$pid]['post_content'];
+$ok('images: hero replaced once', $up['exists'] && substr_count($content, 'amp-hero') === 1 && strpos($content, '/u/' . get_post_meta($pid, 'amp_hero_id') . '.jpg') !== false);
+$ok('images: checksum updated when untouched', $up['changed'] === false && get_post_meta($pid, 'amp_checksum') === amp_content_checksum($content));
+$GLOBALS['posts'][$pid]['post_content'] = $content . '<p>Правка редактора</p>';
+$hp['images']['hero']['data'] = base64_encode('H3');
+$up2 = AMP_Content::update_images('im-2', $hp);
+$ok('images: editor text kept, changed flag', $up2['changed'] === true && strpos($GLOBALS['posts'][$pid]['post_content'], 'Правка редактора') !== false && get_post_meta($pid, 'amp_checksum') !== amp_content_checksum($GLOBALS['posts'][$pid]['post_content']));
+$ok('images: missing article', AMP_Content::update_images('nope', $hp)['exists'] === false);
+$rm = AMP_Content::remove('im-2');
+$ok('remove to trash', $rm['removed'] === true && in_array($pid, $GLOBALS['trashed'], true));
+$ok('remove missing', AMP_Content::remove('nope')['exists'] === false);
 
 // 9. HMAC: подпись из Node (метод + маршрут + nonce) проверяется плагином; повтор nonce, чужой маршрут/метод, просрочка — нет
 list(, , $token, $ts, $nonce, $sig, $body) = $argv;

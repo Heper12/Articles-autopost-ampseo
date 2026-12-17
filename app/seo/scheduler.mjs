@@ -59,7 +59,8 @@ export function createScheduler(service, { interval = 60_000, clock = Date.now, 
           const nowWall = wallMinute(clock(), site.timeZone);
           for (const article of service.dueArticles(site.projectId, nowWall)) service.publish(article.id);
           if (!site.enabled) continue;
-          if (site.mode === 'auto') for (const article of service.reviewArticles(site.projectId)) { try { service.approveSlot(article); } catch { break; } }
+          // Статья без картинок пропускается (ждёт картинок), остальные идут дальше; нет свободных слотов — стоп.
+          if (site.mode === 'auto') for (const article of service.reviewArticles(site.projectId)) { try { service.approveSlot(article); } catch (error) { if (error?.code === 'no_images') continue; break; } }
           const analysis = service.analysisState(site.projectId);
           if (site.mode === 'auto' && (!analysis || (analysis.status !== 'running' && clock() - Date.parse(analysis.startedAt) > 7 * day))) {
             service.startAnalysis(site.projectId);

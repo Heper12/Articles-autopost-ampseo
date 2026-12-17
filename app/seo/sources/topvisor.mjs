@@ -1,8 +1,8 @@
 // Топвизор — ТОЛЬКО чтение уже собранной истории позиций.
-// Запуск проверки позиций платный и запрещён: модуль разрешает лишь методы из списка ниже.
+// Запуск проверки позиций платный и запрещён: модуль разрешает лишь методы из списка ниже (баланс — бесплатное чтение).
 import { isoDate, requestJson, SourceError } from '../util.mjs';
 
-const allowed = new Set(['get/projects_2/projects', 'get/positions_2/history']);
+const allowed = new Set(['get/projects_2/projects', 'get/positions_2/history', 'get/bank_2/info', 'get/bank_2/history']);
 export const freshDays = 14;
 // Топвизор необязателен: без проверок позиций анализ идёт без них (позиции — из GSC/Вебмастера), публикация не блокируется.
 export const noChecksNote = 'В Топвизоре ещё не было проверок позиций — позиции не учитываются. Запустите проверку в Топвизоре сами.';
@@ -77,4 +77,24 @@ export async function topvisorProjects(connection, { http } = {}) {
       device: region.device ?? null, lang: region.lang || '',
     }))),
   }));
+}
+
+// Баланс аккаунта (бесплатное чтение). get/bank_2/info у одиночных аккаунтов часто пустой — тогда сумма операций из get/bank_2/history.
+export async function topvisorBalance(connection, { http } = {}) {
+  const info = await call('get/bank_2/info', connection, {}, http).catch(() => null);
+  const row = Array.isArray(info) ? info[0] : info;
+  const direct = Number(row?.balance ?? row?.money);
+  if (row && Number.isFinite(direct)) {
+    return { balance: Math.round(direct * 100) / 100, tariff: String(row.tariff || row.tariff_name || row.plan || ''), source: 'info' };
+  }
+  let total = 0;
+  let count = 0;
+  let last = null;
+  for (let page = 0; page < 10; page += 1) {
+    const rows = await call('get/bank_2/history', connection, { fields: ['date', 'sum'], orders: [{ name: 'date', direction: 'DESC' }], limit: 5000, offset: page * 5000 }, http);
+    const list = Array.isArray(rows) ? rows : [];
+    for (const item of list) { total += Number(item.sum) || 0; count += 1; last ||= item.date || null; }
+    if (list.length < 5000) break;
+  }
+  return { balance: Math.round(total * 100) / 100, operations: count, lastOperation: last, tariff: '', source: 'history', note: 'Баланс посчитан по истории операций Топвизора.' };
 }

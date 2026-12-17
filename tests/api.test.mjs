@@ -30,7 +30,7 @@ async function until(check, timeout = 10_000) {
 test.before(async () => {
   server = spawn(process.execPath, ['app/server.mjs'], {
     cwd: join(import.meta.dirname, '..'), stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, IRINOCHI_DATA_DIR: dataDir, IRINOCHI_PORT: String(port), IRINOCHI_AI_PROVIDER: 'none', SEO_DEMO: '1', SEO_SCHEDULER: '0',
+    env: { ...process.env, IRINOCHI_DATA_DIR: dataDir, IRINOCHI_PORT: String(port), IRINOCHI_AI_PROVIDER: 'none', SEO_DEMO: '1', SEO_SCHEDULER: '0', SEO_ALLOW_NO_IMAGES: '1',
       ZAI_API_KEY: '', IRINOCHI_SOCIAL_KEY: '', SEO_PUBLISH_DRY_RUN: '' },
   });
   await until(() => fetch(base + '/api/state').then((r) => r.ok).catch(() => false));

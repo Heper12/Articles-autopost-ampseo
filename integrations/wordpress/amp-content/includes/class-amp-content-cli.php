@@ -2,7 +2,7 @@
 if (!defined('ABSPATH')) exit;
 
 /**
- * WP-CLI: wp amp-content publish <file.json> | status <ampId> | ping
+ * WP-CLI: wp amp-content publish <file.json> | images <file.json> | delete <ampId> | status <ampId> | ping
  * Вывод — одна строка JSON (её читает сервис по SSH).
  */
 class AMP_Content_CLI {
@@ -27,6 +27,27 @@ class AMP_Content_CLI {
    */
   public function status($args) {
     WP_CLI::line(wp_json_encode(AMP_Content::status($args[0] ?? ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+  }
+
+  /**
+   * Обновить только картинки статьи (изображение записи и картинку в начале текста).
+   * ## OPTIONS
+   * <file>
+   */
+  public function images($args) {
+    $file = $args[0] ?? '';
+    if (!is_file($file)) WP_CLI::error('Файл не найден.');
+    $payload = json_decode(file_get_contents($file), true);
+    WP_CLI::line(wp_json_encode(AMP_Content::update_images((string)($payload['ampId'] ?? ''), is_array($payload) ? $payload : array(), true), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+  }
+
+  /**
+   * Удалить статью сервиса (в корзину).
+   * ## OPTIONS
+   * <ampId>
+   */
+  public function delete($args) {
+    WP_CLI::line(wp_json_encode(AMP_Content::remove($args[0] ?? ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
   }
 
   /** Проверка, что плагин активен. */

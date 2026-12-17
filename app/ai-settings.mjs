@@ -33,9 +33,22 @@ const guardedFetch = async (url, options) => {
   const response = await guardedRequest({ method: options.method, url, headers: options.headers, body: options.body, timeout: 30_000 });
   return { ok: response.status >= 200 && response.status < 300, status: response.status, body: null };
 };
+// Ответ квоты Z.AI: level — уровень подписки; limits — окна: первый TOKENS_LIMIT — 5 часов, второй — неделя, TIME_LIMIT — инструменты MCP за месяц.
+export function parseQuota(data, now = Date.now()) {
+  const level = String(data.level || data.planName || '').trim();
+  let tokens = 0;
+  const windows = data.limits.map((item) => {
+    const kind = item.type === 'TIME_LIMIT' ? 'mcp' : tokens++ === 0 ? 'session' : 'week';
+    const percent = Math.max(0, Math.min(100, Math.round(Number(item.percentage) || 0)));
+    const reset = Number(item.nextResetTime) > 0 ? new Date(Number(item.nextResetTime)).toISOString() : null;
+    const label = { session: 'Токены, окно 5 часов', week: 'Токены, неделя', mcp: 'Инструменты (поиск, MCP), месяц' }[kind];
+    return { kind, label, percent, resetAt: reset, used: item.currentValue ?? null, limit: item.usage ?? null, remaining: item.remaining ?? null };
+  });
+  return { available: true, plan: level ? `GLM Coding ${level.charAt(0).toUpperCase()}${level.slice(1)}` : 'GLM Coding Plan', level, windows, source: 'Z.AI · квота подписки' };
+}
 const validKey = (value) => typeof value === 'string' && value.trim().length >= 8 && value.trim().length <= 500 && !/\s/.test(value.trim());
 
-export function createAiSettings({ db, key, RequestError, http = guardedFetch, clock = Date.now, usage = null }) {
+export function createAiSettings({ db, key, RequestError, http = guardedFetch, quotaHttp = guardedRequest, clock = Date.now, usage = null }) {
   db.exec(`CREATE TABLE IF NOT EXISTS app_settings (
     key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '{}', secret BLOB, updated_at TEXT
   )`);
@@ -65,7 +78,7 @@ export function createAiSettings({ db, key, RequestError, http = guardedFetch, c
   }
   source = effective;
 
-  // Остаток — расчётный: у Z.AI нет документированного API баланса/квоты (docs.z.ai), поэтому пакет − потрачено с даты начала периода.
+  // Остаток — расчётный (для оплаты по токенам у Z.AI нет API баланса): пакет − потрачено с даты начала периода. Квота подписки — quota().
   function balance() {
     const value = stored();
     if (!value.tokenPackage) return null;
@@ -73,7 +86,34 @@ export function createAiSettings({ db, key, RequestError, http = guardedFetch, c
     const spent = usage ? usage.spentSince(periodStart) : { tokensIn: 0, tokensOut: 0, images: 0 };
     const spentTokens = spent.tokensIn + spent.tokensOut;
     return { estimated: true, tokenPackage: value.tokenPackage, periodStart: value.periodStart || null, spentTokens, images: spent.images,
-      remaining: value.tokenPackage - spentTokens, note: 'Остаток расчётный: пакет минус токены, учтённые сервисом с даты начала периода. Z.AI не даёт API баланса.' };
+      remaining: value.tokenPackage - spentTokens, note: 'Остаток расчётный: пакет минус токены, учтённые сервисом с даты начала периода. Баланс при оплате по токенам Z.AI по API не отдаёт.' };
+  }
+
+  // Тариф и квота Z.AI по API: метод мониторинга /api/monitor/usage/quota/limit (им пользуется официальный плагин
+  // glm-plan-usage; в справочнике API не описан). Отвечает для ключей GLM Coding Plan; ключ — в заголовке без «Bearer».
+  // Для оплаты по токенам метода баланса нет — тогда показываем расчётный остаток. Кеш 5 минут.
+  let quotaCache = null;
+  async function quota({ refresh = false } = {}) {
+    const value = effective();
+    if (!value.apiKey) return { available: false, note: 'Ключ Z.AI не задан.' };
+    if (process.env.SEO_DEMO === '1') return { available: false, note: 'Демо-режим: запросы к Z.AI отключены.' };
+    if (!refresh && quotaCache && clock() - quotaCache.at < 300_000 && quotaCache.key === value.apiKey) return quotaCache.data;
+    const host = URL.parse(value.baseUrl)?.hostname === 'open.bigmodel.cn' ? 'https://open.bigmodel.cn' : 'https://api.z.ai';
+    let data;
+    try {
+      const response = await quotaHttp({ method: 'GET', url: `${host}/api/monitor/usage/quota/limit`, headers: { Authorization: value.apiKey, Accept: 'application/json' }, timeout: 15_000 });
+      let body = null;
+      try { body = JSON.parse(response.text || ''); } catch {}
+      const limits = Array.isArray(body?.data?.limits) ? body.data.limits : null;
+      if (response.status === 200 && limits) data = parseQuota(body.data, clock());
+      else if (response.status === 401) data = { available: false, note: 'Z.AI отклонил ключ при запросе квоты (HTTP 401).' };
+      else data = { available: false, note: 'Z.AI не отдаёт тариф и квоту для этого ключа (так бывает при оплате по токенам) — ниже расчётный остаток.' };
+    } catch {
+      data = { available: false, note: 'Z.AI не ответил на запрос квоты.' };
+    }
+    data.checkedAt = new Date(clock()).toISOString();
+    quotaCache = { at: clock(), key: value.apiKey, data };
+    return data;
   }
 
   function view() {
@@ -209,6 +249,10 @@ export function createAiSettings({ db, key, RequestError, http = guardedFetch, c
       }
       return json(res, { ...report, projects: db.prepare('SELECT id, name FROM projects ORDER BY name').all(), balance: balance() });
     }
+    if (path === '/api/settings/ai/quota' && req.method === 'GET') {
+      const url = new URL(req.url, 'http://local');
+      return json(res, { ...(await quota({ refresh: url.searchParams.get('refresh') === '1' })), balance: balance() });
+    }
     if (path === '/api/settings/ai/check' && req.method === 'POST') {
       const chunks = [];
       let length = 0;
@@ -221,5 +265,5 @@ export function createAiSettings({ db, key, RequestError, http = guardedFetch, c
     fail(404, 'Страница не найдена.');
   }
 
-  return { view, save, check, effective, handle, close: () => { if (source === effective) source = null; } };
+  return { view, save, check, effective, handle, quota, balance, close: () => { if (source === effective) source = null; } };
 }

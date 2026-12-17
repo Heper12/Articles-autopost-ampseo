@@ -12,6 +12,7 @@ import { escapeHtml, hostOf, originOf, shellQuote } from './util.mjs';
 import { sanitizeHtml } from './sanitize.mjs';
 
 const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/svg+xml': 'svg' };
+const escapeRe = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const dryRunForced = () => process.env.SEO_PUBLISH_DRY_RUN === '1';
 
 export function sectionPath(articlesPath) {
@@ -151,6 +152,52 @@ export function applyTemplate(sample, { article, url, images = {}, publishedAt =
 const staticDirOf = (ctx) => sectionPath(ctx.settings.dir || ctx.site.articlesPath);
 const staticRemote = (ctx) => posix.join(staticDirOf(ctx), ctx.article.slug, 'index.html');
 
+// Список статей раздела static: amp-articles.json всегда; index.html раздела — между маркерами <!--amp:list-->…<!--/amp:list-->,
+// а если index.html нет — создаётся страница со списком. Чужой index.html без маркеров не трогаем.
+export function listMarkup(items) {
+  const rows = items.map((item) => `<li class="amp-list-item"><a href="${escapeHtml(item.slug)}/">${escapeHtml(item.title)}</a>${item.publishedAt ? ` <time datetime="${escapeHtml(item.publishedAt)}">${escapeHtml(dateText(item.publishedAt))}</time>` : ''}${item.lead ? `<p>${escapeHtml(item.lead)}</p>` : ''}</li>`);
+  return `<ul class="amp-list">\n${rows.join('\n')}\n</ul>`;
+}
+export function listPage({ site, project, items }) {
+  const host = hostOf(site.domain);
+  return `<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Статьи — ${escapeHtml(project?.name || host)}</title>
+<link rel="canonical" href="${escapeHtml(`${originOf(site.domain)}${sectionPath(site.articlesPath)}`)}">
+<style>body{margin:0;font:18px/1.6 Inter,"Segoe UI",Roboto,Arial,sans-serif;color:#1d1726}main{max-width:760px;margin:0 auto;padding:32px 24px 64px}.amp-list{list-style:none;padding:0}.amp-list-item{padding:16px 0;border-bottom:1px solid #e7e2ee}.amp-list-item a{font-size:20px;font-weight:600;color:#5c38b0}.amp-list-item time{color:#6b6478;font-size:14px}.amp-list-item p{margin:6px 0 0}</style>
+</head>
+<body>
+<main>
+<h1>Статьи</h1>
+<!--amp:list-->${listMarkup(items)}<!--/amp:list-->
+</main>
+</body>
+</html>
+`;
+}
+async function updateStaticList(client, ctx, current) {
+  const root = normalizeRoot(ctx.site.webRoot);
+  const section = staticDirOf(ctx);
+  const items = (ctx.list || []).filter((item) => item.id !== ctx.article.id && item.slug);
+  if (current) items.push(current);
+  items.sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
+  const dir = resolveInside(root, posix.join('.', section));
+  await exec(client, `mkdir -p ${shellQuote(dir)}`);
+  const json = Buffer.from(JSON.stringify(items.map(({ slug, title, lead, publishedAt }) => ({ slug, title, lead, publishedAt, url: `${originOf(ctx.site.domain)}${section}${slug}/` })), null, 1));
+  const index = await readRemote(client, `${dir}/index.html`);
+  const files = [{ path: `${dir}/amp-articles.json`, bytes: json }];
+  let note = '';
+  if (!index) files.push({ path: `${dir}/index.html`, bytes: Buffer.from(listPage({ site: { ...ctx.site, articlesPath: section }, project: ctx.project, items })) });
+  else if (/<!--amp:list-->[\s\S]*?<!--\/amp:list-->/.test(index.toString('utf8'))) {
+    files.push({ path: `${dir}/index.html`, bytes: Buffer.from(index.toString('utf8').replace(/<!--amp:list-->[\s\S]*?<!--\/amp:list-->/, () => `<!--amp:list-->${listMarkup(items)}<!--/amp:list-->`)) });
+  } else note = `Список статей: в ${section}index.html нет маркеров <!--amp:list--><!--/amp:list--> — список записан только в amp-articles.json.`;
+  await upload(client, files);
+  return note;
+}
+
 const staticDir = {
   async publish(client, ctx) {
     const { article, site, project, images, settings } = ctx;
@@ -173,7 +220,28 @@ const staticDir = {
       const entry = `  <url><loc>${escapeHtml(url)}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>\n</urlset>`;
       await writeWithBackup(client, root, 'sitemap.xml', sitemap.toString('utf8').replace('</urlset>', entry));
     }
-    return { url, remoteId: staticRemote(ctx), checksum: checksum(extractRegion(page)), path: dir };
+    const listNote = await updateStaticList(client, ctx, { id: article.id, slug: article.slug, title: article.title, lead: article.lead, publishedAt: article.publishedAt || new Date().toISOString() });
+    return { url, remoteId: staticRemote(ctx), checksum: checksum(extractRegion(page)), path: dir, note: listNote };
+  },
+  // Удаление: только папка нашей статьи (в index.html — наш amp-id), запись в sitemap.xml и строка в списке статей.
+  async remove(client, ctx) {
+    const root = normalizeRoot(ctx.site.webRoot);
+    const file = resolveInside(root, `.${ctx.article.remoteId || staticRemote(ctx)}`);
+    const page = await readRemote(client, file);
+    if (!page) { await updateStaticList(client, ctx, null); return { removed: false, missing: true }; }
+    const mark = /<meta\s+name=["']amp-id["']\s+content=["']([^"']*)["']/i.exec(page.toString('utf8'))?.[1] || '';
+    if (mark !== ctx.article.id) throw new SshError('Страница на сайте создана не сервисом (нет пометки amp-id этой статьи) — сервис её не удалил.', 409);
+    const dir = posix.dirname(file);
+    if (dir === root || !dir.startsWith(`${root}/`)) throw new SshError('Недопустимый путь статьи.', 400);
+    await exec(client, `rm -rf ${shellQuote(dir)}`);
+    const url = `${originOf(ctx.site.domain)}${staticDirOf(ctx)}${ctx.article.slug}/`;
+    const sitemap = await readRemote(client, `${root}/sitemap.xml`);
+    if (sitemap && sitemap.toString('utf8').includes(`<loc>${escapeHtml(url)}</loc>`)) {
+      const next = sitemap.toString('utf8').replace(new RegExp(`\\s*<url><loc>${escapeRe(escapeHtml(url))}</loc>[\\s\\S]*?</url>`), '');
+      await writeWithBackup(client, root, 'sitemap.xml', next);
+    }
+    await updateStaticList(client, ctx, null);
+    return { removed: true };
   },
   async status(client, ctx) {
     const root = normalizeRoot(ctx.site.webRoot);
@@ -186,7 +254,7 @@ const staticDir = {
     const root = normalizeRoot(ctx.site.webRoot);
     const dir = resolveInside(root, `.${staticDirOf(ctx)}`);
     const result = await exec(client, `test -d ${shellQuote(dir)} && echo dir-ok; ${ctx.settings.templateFrom ? `test -f ${shellQuote(resolveInside(root, `.${ctx.settings.templateFrom}`))} && echo tpl-ok` : 'echo tpl-ok'}; ` +
-      `test -f ${shellQuote(`${root}/wp-config.php`)} && echo cms-wordpress; { test -f ${shellQuote(`${root}/config.core.php`)} || test -d ${shellQuote(`${root}/core/model/modx`)}; } && echo cms-modx; true`);
+      `test -f ${shellQuote(`${root}/wp-config.php`)} && echo cms-wordpress; { test -f ${shellQuote(`${root}/config.core.php`)} || test -d ${shellQuote(`${root}/core/model/modx`)} || test -d ${shellQuote(`${root}/core/src/Revolution`)}; } && echo cms-modx; true`);
     if (!result.stdout.includes('tpl-ok')) throw new SshError('Статья-образец не найдена на сервере.', 400);
     const note = result.stdout.includes('dir-ok') ? 'Каталог раздела найден.' : 'Каталога раздела ещё нет — он будет создан при первой публикации.';
     const cms = result.stdout.includes('cms-wordpress') ? 'WordPress' : result.stdout.includes('cms-modx') ? 'MODX' : '';
@@ -197,6 +265,16 @@ const staticDir = {
 
 // ——— MODX: скрипт без интерполяции данных, всё — base64(JSON) первым аргументом ———
 // Поиск: по remoteId (ID ресурса), иначе по alias в том же родителе — повтор не создаёт дубль.
+// MODX 2 (core/model/modx) и MODX 3 (core/src/Revolution + composer autoload, классы с пространством имён).
+export const modxBoot = `if (is_file(MODX_CORE_PATH . 'vendor/autoload.php') && is_file(MODX_CORE_PATH . 'src/Revolution/modX.php')) {
+  require_once MODX_CORE_PATH . 'vendor/autoload.php';
+  $modx = new \\MODX\\Revolution\\modX();
+  $R = 'MODX\\Revolution\\modResource'; $D = 'MODX\\Revolution\\modDocument';
+} else {
+  require_once MODX_CORE_PATH . 'model/modx/modx.class.php';
+  $modx = new modX(); $R = 'modResource'; $D = 'modDocument';
+}
+$modx->initialize('web');`;
 export const modxScript = `<?php
 // Публикация ресурса MODX сервисом «Амплитуда · Контент». Скрипт удаляется сразу после выполнения.
 $data = json_decode(base64_decode($argv[1] ?? ''), true);
@@ -205,23 +283,46 @@ define('MODX_API_MODE', true);
 $root = rtrim($data['webRoot'], '/');
 if (is_file($root . '/config.core.php')) include $root . '/config.core.php';
 if (!defined('MODX_CORE_PATH')) define('MODX_CORE_PATH', $root . '/core/');
-require_once MODX_CORE_PATH . 'model/modx/modx.class.php';
-$modx = new modX();
-$modx->initialize('web');
+${modxBoot}
 $action = $data['action'] ?? 'publish';
 if ($action === 'ping') { echo json_encode(array('ok' => true)); exit(0); }
 $resource = null;
 if (!empty($data['remoteId']) && ctype_digit((string)$data['remoteId'])) {
-  $candidate = $modx->getObject('modResource', array('id' => (int)$data['remoteId']));
+  $candidate = $modx->getObject($R, array('id' => (int)$data['remoteId']));
   if ($candidate && (int)$candidate->get('parent') === (int)$data['parentId']) $resource = $candidate;
 }
-if (!$resource) $resource = $modx->getObject('modResource', array('alias' => $data['slug'], 'parent' => (int)$data['parentId']));
+if (!$resource) $resource = $modx->getObject($R, array('alias' => $data['slug'], 'parent' => (int)$data['parentId']));
+// Ресурс с пометкой amp_id другой статьи — чужой: не удаляем и не меняем картинки.
+$ours = false;
+if ($resource && ($action === 'delete' || $action === 'images')) {
+  $mark = (string)$resource->getTVValue('amp_id');
+  $ours = $mark === '' ? !empty($data['remoteId']) : $mark === (string)($data['ampId'] ?? '');
+}
+if ($action === 'delete') {
+  if (!$resource) { echo json_encode(array('removed' => false, 'missing' => true)); exit(0); }
+  if (!$ours) { echo json_encode(array('error' => 'foreign')); exit(0); }
+  $resource->set('deleted', 1); $resource->set('published', 0);
+  if (!$resource->save()) { fwrite(STDERR, "save failed\n"); exit(2); }
+  $modx->cacheManager->refresh();
+  echo json_encode(array('removed' => true)); exit(0);
+}
+if ($action === 'images') {
+  if (!$resource || !$ours) { echo json_encode(array('error' => $resource ? 'foreign' : 'missing')); exit(0); }
+  if (!empty($data['cover']) && !empty($data['coverTv'])) $resource->setTVValue($data['coverTv'], $data['cover']);
+  $content = (string)$resource->get('content');
+  if (!empty($data['heroHtml'])) {
+    $next = preg_replace('~^<p><img src="/assets/images/blog/[^"]*"[^>]*></p>\n?~', $data['heroHtml'], $content, 1, $count);
+    if ($count) { $resource->set('content', $next); $resource->save(); $content = $next; }
+  }
+  $modx->cacheManager->refresh();
+  echo json_encode(array('id' => $resource->get('id'), 'content' => $content)); exit(0);
+}
 if ($action === 'status') {
   echo json_encode($resource ? array('exists' => true, 'id' => $resource->get('id'), 'content' => (string)$resource->get('content')) : array('exists' => false));
   exit(0);
 }
 $created = !$resource;
-if ($created) $resource = $modx->newObject('modDocument');
+if ($created) $resource = $modx->newObject($D);
 $resource->fromArray(array(
   'pagetitle' => $data['title'], 'longtitle' => $data['metaTitle'], 'description' => $data['metaDescription'],
   'introtext' => $data['lead'], 'alias' => $data['slug'], 'content' => $data['content'], 'parent' => (int)$data['parentId'],
@@ -253,6 +354,7 @@ async function runModx(client, ctx, data) {
     await exec(client, `rm -rf ${shellQuote(temp)}`).catch(() => {});
   }
 }
+const modxNames = (article, images) => Object.fromEntries(images.map((image) => [image.role, `${article.slug}-${image.role}-${createHash('sha1').update(image.bytes).digest('hex').slice(0, 8)}.${extension[image.type] || 'jpg'}`]));
 const modxBase = (ctx) => ({ slug: ctx.article.slug, remoteId: String(ctx.article.remoteId || '').replace(/^modx:/, ''), parentId: Number(ctx.settings.parentId) || 0 });
 
 const modxParent = {
@@ -261,7 +363,7 @@ const modxParent = {
     const root = normalizeRoot(site.webRoot);
     const imageDir = resolveInside(root, 'assets/images/blog');
     await exec(client, `mkdir -p ${shellQuote(imageDir)}`);
-    const names = Object.fromEntries(images.map((image) => [image.role, `${article.slug}-${imageName(image)}`]));
+    const names = modxNames(article, images);
     const heroImg = names.hero ? `<p><img src="/assets/images/blog/${names.hero}" alt="${escapeHtml(article.title)}"></p>\n` : '';
     const answer = await runModx(client, ctx, {
       ...article, ...modxBase(ctx), action: 'publish', ampId: article.id || '', content: heroImg + article.html, templateId: Number(settings.templateId) || 0,
@@ -270,6 +372,28 @@ const modxParent = {
     });
     return { url: answer.url || articleUrl(site, article.slug), remoteId: `modx:${answer.id}`, path: `modx:${answer.id}`, updated: answer.created === false,
       checksum: checksum(answer.content ?? heroImg + article.html) };
+  },
+  async remove(client, ctx) {
+    const answer = await runModx(client, ctx, { ...modxBase(ctx), action: 'delete', ampId: ctx.article.id || '' });
+    if (answer.error === 'foreign') throw new SshError('Ресурс MODX создан не сервисом (другая пометка amp_id) — сервис его не удалил.', 409);
+    return answer;
+  },
+  // Только картинки: новые файлы (имя с хешем — без кеша браузера), TV обложки и картинка в начале текста.
+  async images(client, ctx) {
+    const { article, site, images, settings } = ctx;
+    const root = normalizeRoot(site.webRoot);
+    const imageDir = resolveInside(root, 'assets/images/blog');
+    await exec(client, `mkdir -p ${shellQuote(imageDir)}`);
+    const names = modxNames(article, images);
+    const answer = await runModx(client, ctx, {
+      ...modxBase(ctx), action: 'images', ampId: article.id || '',
+      cover: names.cover ? `assets/images/blog/${names.cover}` : '', coverTv: /^[\w-]{1,50}$/.test(settings.coverTv || '') ? settings.coverTv : 'image',
+      heroHtml: names.hero ? `<p><img src="/assets/images/blog/${names.hero}" alt="${escapeHtml(article.title)}"></p>\n` : '',
+      uploads: images.map((image) => ({ path: `${imageDir}/${names[image.role]}`, bytes: image.bytes })),
+    });
+    if (answer.error === 'foreign') throw new SshError('Ресурс MODX создан не сервисом — картинки не обновлены.', 409);
+    if (answer.error === 'missing') throw new SshError('Ресурса статьи на сайте нет — опубликуйте статью заново.', 404);
+    return { content: answer.content };
   },
   async status(client, ctx) {
     const answer = await runModx(client, ctx, { ...modxBase(ctx), action: 'status' });
@@ -317,6 +441,20 @@ export class SlugTakenError extends SshError {
   }
 }
 
+// Запись статьи на сайте: по remoteId или amp_id; запись без нашей пометки amp_id — чужая.
+async function ownWpPost(client, ctx) {
+  const wp = wpCommand(ctx);
+  let id = /^wp:(\d+)$/.exec(ctx.article.remoteId || '')?.[1] || null;
+  if (id && (await exec(client, `${wp} post get ${id} --field=ID`)).code !== 0) id = null;
+  if (!id && ctx.article.id) {
+    const byMeta = await exec(client, `${wp} post list --post_type=any --post_status=any --meta_key=amp_id --meta_value=${shellQuote(ctx.article.id)} --field=ID --format=ids`);
+    id = byMeta.code === 0 ? firstId(byMeta.stdout) : null;
+  }
+  if (!id) return null;
+  const mark = await metaGet(client, wp, id, 'amp_id');
+  if (mark !== ctx.article.id) throw new SshError('Запись на сайте создана не сервисом (другая пометка amp_id) — сервис её не тронул.', 409);
+  return id;
+}
 const sha1 = (bytes) => createHash('sha1').update(bytes).digest('hex');
 const metaGet = async (client, wp, id, key) => { if (!id) return ''; const r = await exec(client, `${wp} post meta get ${id} ${key}`); return r.code === 0 ? r.stdout.trim() : ''; };
 // Картинка в медиатеку WordPress без дублей: тот же файл (sha1) не загружается повторно.
@@ -376,6 +514,54 @@ const wpCli = {
       const url = link.code === 0 ? link.stdout.trim().split('\n').find((line) => /^https?:\/\//.test(line.trim()))?.trim() : '';
       return { url: url || articleUrl(site, article.slug), remoteId: `wp:${id}`, path: `wp:${id}`, updated: Boolean(existing),
         checksum: checksum(content.code === 0 ? content.stdout : heroHtml + article.html) };
+    } finally {
+      await exec(client, `rm -rf ${shellQuote(temp)}`).catch(() => {});
+    }
+  },
+  // Удаление — в корзину WordPress (восстанавливается из админки). Только запись с нашей пометкой amp_id.
+  async remove(client, ctx) {
+    const wp = wpCommand(ctx);
+    const id = await ownWpPost(client, ctx);
+    if (!id) return { removed: false, missing: true };
+    const result = await exec(client, `${wp} post delete ${id}`);
+    if (result.code !== 0) throw new SshError(`WordPress не удалил запись. ${result.stderr.slice(0, 300)}`.trim(), 502);
+    return { removed: true };
+  },
+  // Только картинки: изображение записи и картинка в начале текста; остальной текст (и правки редактора) не трогаем.
+  async images(client, ctx) {
+    const { article, site, images, settings } = ctx;
+    const wp = wpCommand(ctx);
+    const id = await ownWpPost(client, ctx);
+    if (!id) throw new SshError('Записи статьи на сайте нет — опубликуйте статью заново.', 404);
+    const root = normalizeRoot(site.webRoot);
+    const temp = await serviceDir(client, 'tmp', root);
+    const file = (image) => ({ file: `${temp}/${imageName(image)}`, bytes: image.bytes });
+    try {
+      await upload(client, images.map((image) => ({ path: `${temp}/${imageName(image)}`, bytes: image.bytes })));
+      const featuredRole = settings.featured === 'none' ? null : settings.featured === 'hero' ? 'hero' : 'cover';
+      const featured = featuredRole && images.find((image) => image.role === featuredRole && image.type !== 'image/svg+xml');
+      if (featured) {
+        const imported = await importOnce(client, wp, { path: file(featured), postId: id, existingId: id, hashKey: '_amp_featured_hash', extra: ' --featured_image' });
+        if (!imported.reused) await exec(client, `${wp} post meta update ${id} _amp_featured_hash ${shellQuote(imported.hash)}`);
+      }
+      const before = await exec(client, `${wp} post get ${id} --field=post_content`, { limit: 2 * 1024 * 1024 });
+      let content = before.code === 0 ? before.stdout.replace(/\n$/, '') : '';
+      const hero = images.find((image) => image.role === 'hero' && image.type !== 'image/svg+xml');
+      if (settings.heroInContent === 'yes' && hero && content) {
+        const imported = await importOnce(client, wp, { path: file(hero), existingId: id, hashKey: '_amp_hero_hash' });
+        const heroUrl = imported.reused ? await metaGet(client, wp, id, '_amp_hero_url') : imported.id ? (await exec(client, `${wp} post get ${imported.id} --field=guid`)).stdout.trim() : '';
+        if (!imported.reused && /^https?:\/\//.test(heroUrl)) {
+          const block = `<p class="amp-hero"><img src="${escapeHtml(heroUrl)}" alt="${escapeHtml(article.title)}"></p>\n`;
+          const next = /^<p class="amp-hero">[\s\S]*?<\/p>\n?/.test(content) ? content.replace(/^<p class="amp-hero">[\s\S]*?<\/p>\n?/, () => block) : block + content;
+          await upload(client, [{ path: `${temp}/content.html`, bytes: Buffer.from(next) }]);
+          const saved = await exec(client, `${wp} post update ${id} ${shellQuote(temp + '/content.html')}`, { timeout: 60_000 });
+          if (saved.code !== 0) throw new SshError(`WordPress не обновил картинку в тексте. ${saved.stderr.slice(0, 300)}`.trim(), 502);
+          await exec(client, `${wp} post meta update ${id} _amp_hero_hash ${shellQuote(imported.hash)}`);
+          await exec(client, `${wp} post meta update ${id} _amp_hero_url ${shellQuote(heroUrl)}`);
+          return { content: next, previous: content };
+        }
+      }
+      return { content, previous: content };
     } finally {
       await exec(client, `rm -rf ${shellQuote(temp)}`).catch(() => {});
     }
@@ -445,6 +631,33 @@ const clipText = (text) => String(text || '').slice(0, 300);
 // Настройки картинок WordPress для плагина: изображение записи и картинка главного экрана в тексте.
 const wpImageOptions = (settings) => ({ featured: ['hero', 'none'].includes(settings.featured) ? settings.featured : 'cover', heroInContent: settings.heroInContent === 'yes' });
 const restBase = (ctx) => String(ctx.settings.restUrl || '').replace(/\/+$/, '');
+const oldPlugin = () => new SshError('Плагин AMP Content на сайте старой версии: обновите его до 1.1 (архив — в «Доступы и настройки» → «Цель публикации»).', 502);
+async function pluginCall(client, ctx, method, route, payload, command, input) {
+  if (ctx.settings.transport === 'rest') {
+    try { return await signedCall(ctx, method, `${restBase(ctx)}${route}`, payload, route); } catch (error) {
+      if (/HTTP 404/.test(error.message)) throw oldPlugin();
+      throw error;
+    }
+  }
+  const root = normalizeRoot(ctx.site.webRoot);
+  const temp = await serviceDir(client, 'tmp', root);
+  try {
+    let argument = input;
+    if (payload) {
+      const paths = Object.fromEntries(ctx.images.map((image) => [image.role, `${temp}/${imageName(image)}`]));
+      await upload(client, [...ctx.images.map((image) => ({ path: paths[image.role], bytes: image.bytes })),
+        { path: `${temp}/payload.json`, bytes: Buffer.from(JSON.stringify(payloadOf(ctx.article, ctx.site, ctx.images, { inline: false, paths, options: wpImageOptions(ctx.settings) }))) }]);
+      argument = `${temp}/payload.json`;
+    }
+    const result = await exec(client, `${wpCommand(ctx)} amp-content ${command} ${shellQuote(argument)}`, { timeout: 90_000 });
+    const answer = lastJson(result.stdout);
+    if (/is not a registered subcommand|not a registered wp command/i.test(result.stderr + result.stdout)) throw oldPlugin();
+    if (result.code !== 0 || !answer) throw new SshError(`Плагин AMP Content не выполнил запрос. ${clipText(result.stderr || result.stdout)}`.trim(), 502);
+    return answer;
+  } finally {
+    await exec(client, `rm -rf ${shellQuote(temp)}`).catch(() => {});
+  }
+}
 const wpPlugin = {
   async publish(client, ctx) {
     const { article, site, images } = ctx;
@@ -465,6 +678,19 @@ const wpPlugin = {
     } finally {
       await exec(client, `rm -rf ${shellQuote(temp)}`).catch(() => {});
     }
+  },
+  // Удаление (в корзину) и только картинки — с версии плагина 1.1. Старый плагин отвечает 404 на новые маршруты.
+  async remove(client, ctx) {
+    const id = ctx.article.id;
+    const answer = await pluginCall(client, ctx, 'DELETE', `/articles/${id}`, null, 'delete', id);
+    return answer.exists === false ? { removed: false, missing: true } : { removed: Boolean(answer.removed) };
+  },
+  async images(client, ctx) {
+    const { article, site, images } = ctx;
+    const payload = payloadOf(article, site, images, { options: wpImageOptions(ctx.settings) });
+    const answer = await pluginCall(client, ctx, 'POST', `/articles/${article.id}/images`, payload, 'images', payload);
+    if (answer.exists === false) throw new SshError('Записи статьи на сайте нет — опубликуйте статью заново.', 404);
+    return { checksum: answer.checksum || null, changed: Boolean(answer.changed) };
   },
   async status(client, ctx) {
     const id = ctx.article.id;
@@ -496,6 +722,15 @@ const hook = {
     if (url.startsWith('/') && !url.startsWith('//')) url = `${originOf(ctx.site.domain)}${url}`;
     if (!/^https?:\/\/[^/\s]+/i.test(url)) throw new SshError('Хук не вернул адрес опубликованной статьи (url — полный адрес или путь от корня сайта).', 502);
     return { url, remoteId: String(answer.remoteId ?? ''), path: String(answer.remoteId ?? ''), updated: answer.created === false, checksum: answer.checksum || checksum(payload.content) };
+  },
+  async remove(client, ctx) {
+    let answer;
+    try { answer = await hookCall(client, ctx, 'delete', { ampId: ctx.article.id, remoteId: ctx.article.remoteId || '' }); } catch (error) {
+      if (/unknown action/i.test(error.message)) throw new SshError('Хук не умеет удалять статьи: добавьте в приёмник действие delete (новая версия — в «Цель публикации»).', 502);
+      throw error;
+    }
+    if (answer.error) throw new SshError(`Хук не удалил статью: ${clipText(answer.error)}`, 502);
+    return answer.exists === false ? { removed: false, missing: true } : { removed: answer.removed !== false };
   },
   async status(client, ctx) {
     const answer = await hookCall(client, ctx, 'status', { ampId: ctx.article.id, remoteId: ctx.article.remoteId || '' });
@@ -535,13 +770,13 @@ export function publishTarget(site, ssh, secret = site.targetSecret) {
   return { mode: 'ssh', host: ssh.settings.host, targetType: target.type };
 }
 
-async function withTarget({ site, ssh, secret, http: transport, project, article, images = [] }, action) {
+async function withTarget({ site, ssh, secret, http: transport, project, article, images = [], list = [] }, action) {
   const target = resolveTarget(site, ssh);
   const adapter = adapters[target.type];
   if (!adapter) throw new SshError('Цель публикации не настроена.', 400);
   // Текст статьи ещё раз проходит санитайзер: в базе могут лежать версии, сохранённые до исправлений нормализации.
   article = { ...article, html: sanitizeHtml(article.html || '') };
-  const ctx = { article, site, project, images, target, settings: mergedSettings(target, ssh), secret: secret ?? site.targetSecret, http: transport };
+  const ctx = { article, site, project, images, list, target, settings: mergedSettings(target, ssh), secret: secret ?? site.targetSecret, http: transport };
   if (httpTransport(target)) return action(adapter, null, ctx);
   if (!ssh?.secret || !ssh.settings?.host) throw new SshError('SSH не настроен: заполните хост, пользователя и ключ или пароль.', 400);
   return withSsh(ssh.settings, ssh.secret, (client) => action(adapter, client, ctx));
@@ -549,16 +784,46 @@ async function withTarget({ site, ssh, secret, http: transport, project, article
 
 // ssh: {settings, secret} или null. Без цели/SSH, при SEO_PUBLISH_DRY_RUN=1 или forceDryRun — тестовая публикация.
 // article.remoteId/checksum — прошлая публикация: если на сайте текст правили (checksum другой), без force не перезаписываем.
-export async function publishArticle({ article, site, project, images, ssh, secret, http: transport, dataDir, forceDryRun = false, force = false }) {
+export async function publishArticle({ article, site, project, images, ssh, secret, http: transport, dataDir, forceDryRun = false, force = false, list = [] }) {
   const destination = publishTarget(site, ssh, secret ?? site.targetSecret);
   if (forceDryRun || destination.mode === 'dry-run') return dryRun({ article, site, project, images, dataDir });
-  return withTarget({ site, ssh, secret, http: transport, project, article, images }, async (adapter, client, ctx) => {
+  return withTarget({ site, ssh, secret, http: transport, project, article, images, list }, async (adapter, client, ctx) => {
     if (!force && article.remoteId && article.checksum && adapter.status) {
       const state = await adapter.status(client, ctx);
       if (state.exists && state.checksum && state.checksum !== article.checksum) throw new SiteChangedError();
     }
     const result = await adapter.publish(client, ctx);
-    return { mode: destination.mode, url: result.url, path: result.path, updated: Boolean(result.updated), remoteId: result.remoteId, checksum: result.checksum };
+    return { mode: destination.mode, url: result.url, path: result.path, updated: Boolean(result.updated), remoteId: result.remoteId, checksum: result.checksum, ...(result.note ? { note: result.note } : {}) };
+  });
+}
+
+// Удаление статьи с сайта: { removed, missing? }. Чужие записи адаптеры не удаляют.
+export async function removeArticle(options) {
+  return withTarget(options, async (adapter, client, ctx) => {
+    if (!adapter.remove) throw new SshError('Эта цель публикации не умеет удалять статьи.', 400);
+    return adapter.remove(client, ctx);
+  });
+}
+
+// Только картинки на сайт. Адаптер без images() — полная публикация (с защитой от перезаписи правок на сайте).
+// Ответ: { checksum } — новый checksum текста или null, если текст на сайте правили и метку менять нельзя.
+export async function pushImages(options) {
+  return withTarget(options, async (adapter, client, ctx) => {
+    const article = options.article;
+    if (adapter.images) {
+      const result = await adapter.images(client, ctx);
+      if (result.content !== undefined) {
+        const untouched = !article.checksum || checksum(result.previous ?? result.content) === article.checksum || result.previous === undefined;
+        return { checksum: untouched ? checksum(result.content) : null };
+      }
+      return { checksum: result.changed ? null : result.checksum };
+    }
+    if (article.remoteId && article.checksum && adapter.status) {
+      const state = await adapter.status(client, ctx);
+      if (state.exists && state.checksum && state.checksum !== article.checksum) throw new SiteChangedError();
+    }
+    const result = await adapter.publish(client, ctx);
+    return { checksum: result.checksum, url: result.url, remoteId: result.remoteId };
   });
 }
 

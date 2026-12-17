@@ -1638,6 +1638,7 @@ try {
   $('[data-action="clients"]').hidden = state.role !== 'admin';
   $('[data-action="add-project"]').hidden = state.role !== 'admin';
   if (seo?.views['seo-ai']) $('[data-action="seo-ai"]').hidden = state.role !== 'admin';
+  if (seo?.views['seo-feedback']) $('[data-action="seo-feedback"]').hidden = state.role !== 'admin';
   $('[data-action="logout"]').hidden = !clientPortal;
   if (seo && state.role === 'admin') {
     seo.init({ api, safe, icon, notify, navigate, state, workspace, dialog, closeButton, currentProject, refreshAi });

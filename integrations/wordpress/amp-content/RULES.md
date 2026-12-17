@@ -57,8 +57,9 @@
 5. Плагин можно оставить (он защищает поля и показывает «изменена на сайте») или удалить — статьи и поля `amp_*` останутся.
 
 ## Для разработчика
-- Приём: REST `POST /wp-json/amp-content/v1/articles`, `GET …/articles/<ampId>`, `GET …/ping`. Подпись: `X-AMP-Timestamp`, `X-AMP-Nonce`, `X-AMP-Signature` = HMAC-SHA256 токеном из настроек от `<ts>.<nonce>.<МЕТОД> <маршрут>\n<тело>`; повтор nonce отклоняется. Либо Application Password пользователя с правом `edit_others_posts`.
-- WP-CLI: `wp amp-content publish file.json`, `wp amp-content status <ampId>`, `wp amp-content ping`.
+- Приём: REST `POST /wp-json/amp-content/v1/articles`, `GET …/articles/<ampId>`, `DELETE …/articles/<ampId>` (в корзину, с 1.1), `POST …/articles/<ampId>/images` (только картинки, с 1.1), `GET …/ping`. Подпись: `X-AMP-Timestamp`, `X-AMP-Nonce`, `X-AMP-Signature` = HMAC-SHA256 токеном из настроек от `<ts>.<nonce>.<МЕТОД> <маршрут>\n<тело>`; повтор nonce отклоняется. Либо Application Password пользователя с правом `edit_others_posts`.
+- WP-CLI: `wp amp-content publish file.json`, `wp amp-content images file.json`, `wp amp-content delete <ampId>`, `wp amp-content status <ampId>`, `wp amp-content ping`.
+- «Догрузить картинки» (1.1) меняет только изображение записи и картинку `<p class="amp-hero">` в начале текста; правки редактора в тексте сохраняются. «Удалить» в кабинете переносит запись в корзину WordPress.
 - Цели «WordPress · записи» и «существующий тип» пишут `amp_*` через WP-CLI — плагину это не мешает.
 - SEO: при Yoast / Rank Math мета пишется в их поля, иначе плагин выводит title и description сам.
 - `uninstall.php` удаляет только настройки и журнал плагина.

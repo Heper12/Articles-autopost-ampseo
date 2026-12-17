@@ -3,11 +3,11 @@
  * Приёмник «Амплитуда · Контент» — пример хука (docs/integration/HOOK_CONTRACT.md).
  * Сохраняет статьи как статические страницы: <AMP_DIR>/<slug>/index.html + картинки, индекс ampId → запись в .amp-index.json.
  *
- * SSH:  php amp-receiver.php publish < article.json      (status / ping — так же)
+ * SSH:  php amp-receiver.php publish < article.json      (status / delete / ping — так же)
  * HTTP: положите файл на сайт, задайте секрет (env AMP_HOOK_SECRET или константа ниже) и укажите URL в кабинете.
  * Под свою CMS замените функции amp_save() и amp_find() — остальное (подпись, формат ответа, checksum) оставьте.
  */
-const AMP_VERSION = '1.0';
+const AMP_VERSION = '1.1';
 // Секрет HTTP-режима: env AMP_HOOK_SECRET или впишите сюда (не короче 16 символов).
 const AMP_SECRET_FALLBACK = '';
 
@@ -59,11 +59,28 @@ function amp_status($ampId) {
   return array('exists' => true, 'url' => $found['url'], 'checksum' => amp_checksum($m[1] ?? ''));
 }
 
+// Удаление статьи сервисом: папка статьи и запись в индексе. Чужие папки (не из индекса) не трогаются.
+function amp_delete($ampId) {
+  $index = amp_index();
+  if (!isset($index[$ampId])) return array('exists' => false);
+  $slug = (string)$index[$ampId]['remoteId'];
+  if (!preg_match('/^[a-z0-9-]{1,120}$/', $slug)) throw new RuntimeException('bad slug');
+  $dir = amp_dir() . '/' . $slug;
+  if (is_dir($dir)) {
+    foreach (glob($dir . '/*') ?: array() as $file) if (is_file($file)) unlink($file);
+    @rmdir($dir);
+  }
+  unset($index[$ampId]);
+  file_put_contents(amp_index_file(), json_encode($index));
+  return array('exists' => true, 'removed' => true);
+}
+
 function amp_handle($action, array $input) {
   switch ($action) {
     case 'ping': return array('ok' => true, 'version' => AMP_VERSION);
     case 'publish': return amp_save($input);
     case 'status': return amp_status((string)($input['ampId'] ?? ''));
+    case 'delete': return amp_delete((string)($input['ampId'] ?? ''));
   }
   throw new InvalidArgumentException('unknown action');
 }

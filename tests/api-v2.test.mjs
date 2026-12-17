@@ -29,7 +29,7 @@ test.before(async () => {
   ssh = await startSshServer({ home });
   server = spawn(process.execPath, ['app/server.mjs'], {
     cwd: join(import.meta.dirname, '..'), stdio: 'ignore',
-    env: { ...process.env, IRINOCHI_DATA_DIR: dataDir, IRINOCHI_PORT: String(port), IRINOCHI_AI_PROVIDER: 'none', SEO_DEMO: '1', SEO_SCHEDULER: '0', SEO_ALLOW_DEMO_PUBLISH: '1',
+    env: { ...process.env, IRINOCHI_DATA_DIR: dataDir, IRINOCHI_PORT: String(port), IRINOCHI_AI_PROVIDER: 'none', SEO_DEMO: '1', SEO_SCHEDULER: '0', SEO_ALLOW_DEMO_PUBLISH: '1', SEO_ALLOW_NO_IMAGES: '1',
       ZAI_API_KEY: 'env-fallback-key-7777', IRINOCHI_SOCIAL_KEY: '', SEO_PUBLISH_DRY_RUN: '' },
   });
   await until(() => fetch(base + '/api/state').then((r) => r.ok).catch(() => false));

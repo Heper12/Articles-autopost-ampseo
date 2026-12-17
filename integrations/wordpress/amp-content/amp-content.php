@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AMP Content
  * Description: Приём статей от сервиса «Амплитуда · Контент»: отдельный раздел статей, защищённые поля amp_*, REST с HMAC и WP-CLI.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Амплитуда
@@ -11,7 +11,7 @@
  */
 if (!defined('ABSPATH')) exit;
 
-define('AMP_CONTENT_VERSION', '1.0.0');
+define('AMP_CONTENT_VERSION', '1.1.0');
 define('AMP_CONTENT_FILE', __FILE__);
 define('AMP_CONTENT_DIR', plugin_dir_path(__FILE__));
 
