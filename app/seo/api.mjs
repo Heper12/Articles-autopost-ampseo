@@ -8,7 +8,7 @@ import { analyze } from './analysis.mjs';
 import { loadKey, seal, unseal } from './crypto.mjs';
 import { seoSchema } from './db.mjs';
 import { existsSync, readFileSync } from 'node:fs';
-import { publicHostname } from './netguard.mjs';
+import { publicHostname, safeGet } from './netguard.mjs';
 import { articleUrl, imageName, pingTarget, publishArticle, publishTarget, renderPage, sectionPath, SiteChangedError, siteState } from './publish.mjs';
 import { detectTarget } from './detect.mjs';
 import { documentPage } from './markdown.mjs';
@@ -105,7 +105,8 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
     }
     if (data.publishTime !== undefined) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(data.publishTime)) fail(400, 'Время публикации в формате ЧЧ:ММ.'); value.publishTime = data.publishTime; }
     if (data.author !== undefined) value.author = clip(data.author, 100);
-    if (data.palette !== undefined) { value.palette = paletteInput(data.palette, fail); value.paletteChanged = true; }
+    // Эхо всего объекта сайта (там палитра — уже «действующая») палитру не меняет: признак — поле paletteIsDefault.
+    if (data.palette !== undefined && data.paletteIsDefault === undefined) { value.palette = paletteInput(data.palette, fail); value.paletteChanged = true; }
     if (data.enabled !== undefined) { if (typeof data.enabled !== 'boolean') fail(400, 'Поле «Автопостинг включён» — да или нет.'); value.enabled = data.enabled; }
     if (data.guidelines !== undefined) {
       if (typeof data.guidelines !== 'string' || data.guidelines.length > 3000) fail(400, 'Постоянные требования — до 3000 символов.');
@@ -268,7 +269,8 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
       url: row.published_url || (row.slug && value.domain ? expectedUrl(value, row.slug) : ''),
       scheduledAt: row.scheduled_at, timeZone: value.timeZone, publishedAt: row.published_at, publishedUrl: row.published_url, publishMode: row.publish_mode,
       publishNote: row.publish_note || '', imagesStale: Boolean(row.images_stale),
-      remoteId: row.remote_id || '', targetType: row.target_type || '', siteChanged: Boolean(row.site_changed), siteCheckedAt: row.site_checked_at || null, errorCode: row.error_code || '',
+      remoteId: row.remote_id || '', targetType: row.target_type || '', siteHttp: row.site_http ?? null,
+      siteFound: row.site_http === null || row.site_http === undefined ? null : row.site_http === 200, siteChanged: Boolean(row.site_changed), siteCheckedAt: row.site_checked_at || null, errorCode: row.error_code || '',
       dryRunPath: row.publish_mode === 'dry-run' && row.slug ? `data/published/${row.project_id}/${row.slug}/` : null,
       previewUrl: dryRunPublished ? `/api/seo/articles/${row.id}/published-preview` : `/api/seo/articles/${row.id}/preview`,
       error: row.error, createdAt: row.created_at, updatedAt: row.updated_at,
@@ -481,6 +483,15 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
     metaDescription: row.meta_description, lead: row.lead, html: row.html, keywords: parse(row.keywords, []), links: parse(row.links, []),
     clusterName: (row.cluster_id && db.prepare('SELECT name FROM seo_clusters WHERE id = ?').get(row.cluster_id)?.name) || '',
     remoteId: row.target_type === site(row.project_id).target.type ? row.remote_id : '', checksum: row.target_type === site(row.project_id).target.type ? row.checksum : '' });
+  // HTTP-проверка опубликованной страницы с сервера кабинета (netguard, 15 с). Не 200 — «не найдена на сайте» (предупреждение).
+  // SEO_URL_CHECK=0 — выключить (тесты, закрытые стенды); в демо-режиме не проверяем.
+  async function checkUrl(id, url) {
+    if (process.env.SEO_URL_CHECK === '0' || demoForced() || !url) return null;
+    let status = 0;
+    try { status = (await (writer.urlCheck || safeGet)(url, { timeout: 15_000, limit: 2 * 1024 * 1024 })).status || 0; } catch { status = 0; }
+    db.prepare('UPDATE seo_articles SET site_http = ? WHERE id = ?').run(status, id);
+    return status;
+  }
   const publishing = new Set();
   function publish(id) {
     if (publishing.has(id)) return;
@@ -500,16 +511,17 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
         forced.delete(id);
         const live = result.mode !== 'dry-run';
         db.prepare(`UPDATE seo_articles SET status = 'published', failed_phase = NULL, published_at = ?, published_url = ?, publish_mode = ?, publish_note = ?, error = '', error_code = '',
-          remote_id = ?, checksum = ?, target_type = ?, site_changed = 0, site_checked_at = ?, updated_at = ? WHERE id = ?`)
+          remote_id = ?, checksum = ?, target_type = ?, site_changed = 0, site_checked_at = ?, site_http = NULL, updated_at = ? WHERE id = ?`)
           .run(nowIso(), result.url, result.mode, destination.mode === 'dry-run' ? destination.reason || '' : result.updated ? 'Запись уже была на сайте — обновлена, дубль не создан.' : '',
             live ? result.remoteId || '' : row.remote_id, live ? result.checksum || '' : row.checksum, live ? value.target.type : row.target_type, live ? nowIso() : row.site_checked_at, nowIso(), id);
         // Тестовая публикация — статья есть, но на сайте её нет: тема остаётся «planned», не закрывается.
         setClusterStatus(row.cluster_id, live ? 'published' : 'planned');
+        if (live) await checkUrl(id, result.url);
       } catch (error) {
         const message = error instanceof SshError ? error.message : `Публикация не удалась: ${clip(error.message, 200) || 'неизвестная ошибка'}.`;
         const changed = error instanceof SiteChangedError;
         db.prepare(`UPDATE seo_articles SET status = 'failed', failed_phase = 'publish', error = ?, error_code = ?, site_changed = CASE WHEN ? THEN 1 ELSE site_changed END,
-          site_checked_at = CASE WHEN ? THEN ? ELSE site_checked_at END, updated_at = ? WHERE id = ?`).run(message, changed ? 'site_changed' : '', changed ? 1 : 0, changed ? 1 : 0, nowIso(), nowIso(), id);
+          site_checked_at = CASE WHEN ? THEN ? ELSE site_checked_at END, updated_at = ? WHERE id = ?`).run(message, changed ? 'site_changed' : error?.code === 'slug_taken' ? 'slug_taken' : '', changed ? 1 : 0, changed ? 1 : 0, nowIso(), nowIso(), id);
       } finally { publishing.delete(id); }
     });
   }
@@ -800,7 +812,7 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
       fail(404, 'Страница не найдена.');
     }
     if ((match = /^\/api\/seo\/articles\/([\w-]{1,64})(\/[a-z-]+)?$/.exec(path))) {
-      const row = found(articleRow(match[1]), 'Статья не найдена. Обновите страницу.');
+      let row = found(articleRow(match[1]), 'Статья не найдена. Обновите страницу.');
       const action = match[2] || '';
       if (method === 'GET' && action === '') return json(res, articleView(row, true));
       if (method === 'GET' && action === '/preview') {
@@ -887,6 +899,16 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
         const data = await readJson(req);
         const when = data.when === undefined ? 'slot' : ['slot', 'now'].includes(data.when) ? data.when : fail(400, 'Когда публиковать: slot или now.');
         if (data.force !== undefined && typeof data.force !== 'boolean') fail(400, 'Поле force — да или нет.');
+        // «Опубликовать с другим адресом»: адрес занят чужой записью на сайте — добавляем суффикс -2, -3…
+        if (data.newSlug !== undefined) {
+          if (data.newSlug !== true) fail(400, 'Поле newSlug — true.');
+          const base = row.slug.replace(/-\d{1,3}$/, '');
+          const taken = new Set(db.prepare('SELECT slug FROM seo_articles WHERE project_id = ? AND id != ?').all(row.project_id, row.id).map((item) => item.slug));
+          let next = Number(/-(\d{1,3})$/.exec(row.slug)?.[1] || 1) + 1;
+          while (taken.has(`${base}-${next}`)) next += 1;
+          db.prepare("UPDATE seo_articles SET slug = ?, error_code = '', remote_id = '', checksum = '' WHERE id = ?").run(`${base}-${next}`, row.id);
+          row = articleRow(row.id);
+        }
         approve(row, when, data.force === true);
         return json(res, articleView(articleRow(row.id), true));
       }
@@ -902,6 +924,7 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
         if (row.target_type !== value.target.type) fail(409, 'Цель публикации сайта сменилась — сверка со старой записью невозможна.');
         const state = await sshCall(() => siteState({ site: value, ssh: connection(row.project_id, 'ssh'), secret: targetSecret(row.project_id), http: writer.http, article: articleForSite(row) }));
         db.prepare('UPDATE seo_articles SET site_changed = ?, site_checked_at = ? WHERE id = ?').run(state.changed ? 1 : 0, nowIso(), row.id);
+        await checkUrl(row.id, row.published_url);
         return json(res, { ...articleView(articleRow(row.id), true), siteExists: state.exists });
       }
       if (method === 'POST' && action === '/reject') {

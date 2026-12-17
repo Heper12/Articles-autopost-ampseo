@@ -40,6 +40,30 @@ function attributes(source) {
 // Текст без тегов: экранируем всё, кроме уже корректных сущностей.
 const text = (value) => value.replace(/&(?!(?:#\d+|#x[0-9a-f]+|[a-z]+);)/gi, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// Нормализация вложенности (модель может не закрыть <ol> или <li>, а закрывающие теги дописываются в конце):
+// в ul/ol — только li; блок (p, h2, h3, blockquote, table, ul/ol) при открытом списке без открытого li закрывает список;
+// h2/h3/table закрывают списки целиком; новый li закрывает предыдущий; блок внутри p/h2/h3 закрывает их; inline не держит блоки.
+const inlineTags = new Set(['strong', 'em', 'a']);
+const blockTags = new Set(['p', 'h2', 'h3', 'blockquote', 'table', 'ul', 'ol']);
+const isList = (tag) => tag === 'ul' || tag === 'ol';
+function normalizeNesting(tag, stack, out) {
+  if (!blockTags.has(tag) && tag !== 'li') return;
+  const closeTop = () => out.push(`</${stack.pop()}>`);
+  while (stack.length && inlineTags.has(stack.at(-1))) closeTop();
+  while (stack.length && ['p', 'h2', 'h3'].includes(stack.at(-1))) closeTop();
+  if (tag === 'li') {
+    const list = Math.max(stack.lastIndexOf('ul'), stack.lastIndexOf('ol'));
+    if (list === -1) { out.push('<ul>'); stack.push('ul'); return; }
+    while (stack.length > list + 1) closeTop();
+    return;
+  }
+  if (tag === 'h2' || tag === 'h3' || tag === 'table') {
+    const list = stack.findIndex(isList);
+    if (list !== -1) while (stack.length > list) closeTop();
+  }
+  while (stack.length && isList(stack.at(-1))) closeTop();
+}
+
 export function sanitizeHtml(html, { imageAllowed = (src) => ownImage.test(src) } = {}) {
   const input = String(html || '').replace(/<!--[\s\S]*?(?:-->|$)/g, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '').replace(/<![^>]*>/g, '').replace(/<\?[\s\S]*?\?>/g, '');
   const out = [];
@@ -70,6 +94,7 @@ export function sanitizeHtml(html, { imageAllowed = (src) => ownImage.test(src) 
       while (stack.length > index) out.push(`</${stack.pop()}>`);
       continue;
     }
+    normalizeNesting(tag, stack, out);
     const attrs = attributes(match[3]);
     if (tag === 'a') {
       const href = safeHref(attrs.href);

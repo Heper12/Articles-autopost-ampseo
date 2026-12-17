@@ -246,3 +246,30 @@ test('автоопределение: WordPress (post занят новостя�
   assert.equal(found.candidates[0].recommended, true);
   assert.equal(found.candidates.at(-1).type, 'hook');
 });
+
+test('wp-posts: изображение записи по настройке, hero в начале статьи, повтор без дублей картинок, адрес из WP, проверка home', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-wpimg-'));
+  writeFileSync(join(root, 'wp-config.php'), '<?php');
+  const site = { domain: 'a.ru', articlesPath: '/blog/', webRoot: root, target: { type: 'wp-posts', settings: { wp: fakeWp, featured: 'hero', heroInContent: 'yes' } } };
+  const art = { ...article, id: 'art-img', slug: 'kartinki' };
+  const first = await publishArticle({ article: art, site, images, ssh: ssh(), dataDir: root });
+  assert.equal(first.url, 'https://a.ru/kartinki/');
+  let state = JSON.parse(readFileSync(join(root, 'wp-state.json'), 'utf8'));
+  const post = state.posts[first.remoteId.slice(3)];
+  assert.match(post.content, /^<p class="amp-hero"><img src="https:\/\/a\.ru\/wp-content\/uploads\/hero\.jpg"/);
+  assert.equal(state.media[post.thumbnail].file, 'hero.jpg', 'featured — картинка главного экрана');
+  const mediaBefore = Object.keys(state.media).length;
+  await publishArticle({ article: { ...art, remoteId: first.remoteId, checksum: first.checksum }, site, images, ssh: ssh(), dataDir: root });
+  state = JSON.parse(readFileSync(join(root, 'wp-state.json'), 'utf8'));
+  assert.equal(Object.keys(state.media).length, mediaBefore, 'повторная публикация не грузит те же картинки');
+  // Не ставить featured, hero не вставлять
+  const plain = await publishArticle({ article: { ...art, id: 'art-plain', slug: 'bez' }, site: { ...site, target: { type: 'wp-posts', settings: { wp: fakeWp, featured: 'none' } } }, images, ssh: ssh(), dataDir: root });
+  state = JSON.parse(readFileSync(join(root, 'wp-state.json'), 'utf8'));
+  assert.equal(state.posts[plain.remoteId.slice(3)].thumbnail, undefined);
+  assert.equal(state.posts[plain.remoteId.slice(3)].content, '<p>Текст статьи</p>');
+  // Проверка связи: home WordPress не совпадает с доменом проекта
+  assert.equal((await pingTarget({ site, ssh: ssh() })).warning, undefined);
+  state.home = 'https://old-copy.ru';
+  writeFileSync(join(root, 'wp-state.json'), JSON.stringify(state));
+  assert.match((await pingTarget({ site, ssh: ssh() })).warning, /old-copy\.ru.*a\.ru/);
+});

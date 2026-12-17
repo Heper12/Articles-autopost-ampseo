@@ -104,3 +104,10 @@
 - `GET/PUT /api/settings/ai`: `tokenPackage` (токенов), `periodStart` (ГГГГ-ММ-ДД), `balance: { estimated: true, tokenPackage, periodStart, spentTokens, images, remaining, note } | null`. Остаток расчётный: у Z.AI нет документированного API баланса.
 - `GET /api/settings/ai/usage?from&to&projectId[&format=csv]` → `{ from, to, days: [{ date, projectId, projectName, tokensIn, tokensOut, images, requests }], byProject, byKind, totals, projects, balance }` (даты по UTC, по умолчанию 30 дней).
 - Топвизор: без проверок позиций источник `empty` (`summary.sources.topvisor`), при сбое — `error`; оба не блокируют публикацию, в `summary.notes` — предупреждение.
+
+### 5.5 Публикация в WordPress: картинки, адрес, проверка
+- Цели `wp-posts` / `wp-cpt-existing` / `wp-plugin`: `settings.featured` = `cover` (по умолчанию) | `hero` | `none`, `settings.heroInContent` = `no` (по умолчанию) | `yes`.
+- `published_url` — из WordPress (`wp post list --post__in=ID --field=url` / ответ плагина).
+- Статья: `siteHttp` (код HTTP-проверки адреса с сервера кабинета, `0` — не ответил, `null` — не проверялось), `siteFound` (true | false | null). `check-site` повторяет HTTP-проверку.
+- `errorCode: "slug_taken"` — на сайте запись с таким адресом без `amp_id`; `POST .../approve { when, newSlug: true }` — опубликовать с адресом `slug-2` (следующим свободным).
+- `target/check` для WP: `warning`, если `home` WordPress не совпадает с доменом проекта.

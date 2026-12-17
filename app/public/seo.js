@@ -41,9 +41,9 @@ const TARGET_TYPES = [
 const TARGET_LABEL_BY_TYPE = Object.fromEntries(TARGET_TYPES.map(([id, t]) => [id, t]));
 // Поля настроек цели: [имя, подпись, тип, подсказка-плейсхолдер, обязательное, условие показа]
 const TARGET_FIELDS = {
-  'wp-posts': [['category', 'Рубрика (слаг)', 'text', 'stati'], ['tags', 'Метки через запятую', 'text', 'seo, советы'], ['wp', 'Путь к WP-CLI', 'text', 'wp']],
-  'wp-cpt-existing': [['postType', 'Тип записей', 'text', 'article', true], ['taxonomy', 'Таксономия', 'text', 'article_category'], ['term', 'Термин (слаг)', 'text', 'poleznoe'], ['wp', 'Путь к WP-CLI', 'text', 'wp']],
-  'wp-plugin': [['transport', 'Как передавать статьи', 'transport:rest|REST API плагина|cli|WP-CLI по SSH', '', true], ['restUrl', 'Адрес REST API плагина', 'url', 'https://site.ru/wp-json/amp-content/v1', true, 'transport=rest'], ['sectionSlug', 'Слаг раздела', 'text', 'stati'], ['wp', 'Путь к WP-CLI', 'text', 'wp', false, 'transport=cli']],
+  'wp-posts': [['category', 'Рубрика (слаг)', 'text', 'stati'], ['tags', 'Метки через запятую', 'text', 'seo, советы'], ['wp', 'Путь к WP-CLI', 'text', 'wp'], ['featured', 'Изображение записи (featured)', 'select:cover=Обложка|hero=Картинка главного экрана|none=Не ставить'], ['heroInContent', 'Картинка главного экрана в начале статьи', 'select:no=Не вставлять|yes=Вставлять']],
+  'wp-cpt-existing': [['postType', 'Тип записей', 'text', 'article', true], ['taxonomy', 'Таксономия', 'text', 'article_category'], ['term', 'Термин (слаг)', 'text', 'poleznoe'], ['wp', 'Путь к WP-CLI', 'text', 'wp'], ['featured', 'Изображение записи (featured)', 'select:cover=Обложка|hero=Картинка главного экрана|none=Не ставить'], ['heroInContent', 'Картинка главного экрана в начале статьи', 'select:no=Не вставлять|yes=Вставлять']],
+  'wp-plugin': [['transport', 'Как передавать статьи', 'transport:rest|REST API плагина|cli|WP-CLI по SSH', '', true], ['restUrl', 'Адрес REST API плагина', 'url', 'https://site.ru/wp-json/amp-content/v1', true, 'transport=rest'], ['sectionSlug', 'Слаг раздела', 'text', 'stati'], ['wp', 'Путь к WP-CLI', 'text', 'wp', false, 'transport=cli'], ['featured', 'Изображение записи (featured)', 'select:cover=Обложка|hero=Картинка главного экрана|none=Не ставить'], ['heroInContent', 'Картинка главного экрана в начале статьи', 'select:no=Не вставлять|yes=Вставлять']],
   'modx-parent': [['parentId', 'ID раздела-родителя', 'number', '12', true], ['templateId', 'ID шаблона статьи', 'number', '3'], ['coverTv', 'TV обложки', 'text', 'image'], ['php', 'Путь к PHP', 'text', 'php']],
   'static-dir': [['dir', 'Каталог раздела от корня сайта', 'text', '/blog/', true], ['templateFrom', 'Шаблон: путь к существующей статье', 'text', '/blog/old/index.html']],
   hook: [['transport', 'Способ вызова', 'transport:ssh|Команда по SSH|http|POST на приёмник', '', true], ['command', 'Команда на сервере', 'text', '/home/user/amp-hook', true, 'transport=ssh'], ['url', 'Адрес приёмника (https)', 'url', 'https://site.ru/amp-receiver.php', true, 'transport=http']],
@@ -469,7 +469,7 @@ async function toggleEnabled(input) {
       <ul class="seo-list">${paid}${first ? `<li>Ближайший выход: ${safe(when(first))}.</li>` : ''}</ul>${targetMarkup(t)}`;
     if (!await confirmDialog({ title: 'Включить автопостинг?', body, confirm: 'Включить' })) return;
   }
-  const saved = await api(P('/site'), 'PUT', { ...st, enabled: want });
+  const saved = await api(P('/site'), 'PUT', { enabled: want });
   S.data.site = saved;
   await loadProject().catch(() => {});
   repaintPublication();
@@ -850,17 +850,21 @@ function publishedMarkup() {
     if (isPubFail(a)) state = badge('Ошибка публикации', 'failed');
     if (a.siteChanged) state = badge('Изменена на сайте', 'need');
     const date = a.publishedAt ? `<time datetime="${safe(a.publishedAt)}">${safe(when(a.publishedAt, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</time>` : '';
+    const missing = a.status === 'published' && a.siteFound === false
+      ? `<p class="seo-warnbox">Не найдена на сайте: адрес ответил ${a.siteHttp ? `HTTP ${safe(a.siteHttp)}` : 'ошибкой соединения'}. Проверьте, что запись опубликована и адрес открывается, затем нажмите «Сверить снова».</p>` : '';
     const gone = a.siteExists === false ? '<p class="hint">Записи на сайте нет — её удалили. При повторной публикации она создастся заново.</p>' : '';
     const changed = a.siteChanged ? `<p class="seo-warnbox">Текст правили на сайте после публикации${a.siteCheckedAt ? ` (сверено ${safe(when(a.siteCheckedAt))})` : ''}. Сервис не перезапишет запись без вашего решения.</p>` : '';
     const error = isPubFail(a) && !a.siteChanged ? `<p class="error">${safe(human(a.error) || 'Не удалось выложить статью.')}</p>` : changed;
     const label = `«${safe(a.title)}»`;
     let retry = isPubFail(a) && !a.siteChanged ? `<button type="button" class="btn small" data-action="seo-retry" data-id="${safe(a.id)}" aria-label="Повторить публикацию ${label}">Повторить публикацию</button>` : '';
+    if (isPubFail(a) && a.errorCode === 'slug_taken') retry = `<button type="button" class="btn small" data-action="seo-new-slug" data-id="${safe(a.id)}" aria-label="Опубликовать с другим адресом ${label}">Опубликовать с другим адресом</button>`;
+    if (a.status === 'published' && a.siteFound === false && !a.siteChanged) retry = `<button type="button" class="btn small" data-action="seo-check-site" data-id="${safe(a.id)}" aria-label="Сверить снова ${label}">Сверить снова</button>`;
     if (a.siteChanged) retry = `<button type="button" class="btn small" data-action="seo-check-site" data-id="${safe(a.id)}" aria-label="Сверить с сайтом ${label}">Сверить снова</button><button type="button" class="btn small seo-danger" data-action="seo-overwrite" data-id="${safe(a.id)}" aria-label="Перезаписать версией сервиса ${label}">Перезаписать</button>`;
     else if (a.status === 'published' && a.publishMode !== 'dry-run' && a.remoteId) retry = `<button type="button" class="btn text small" data-action="seo-check-site" data-id="${safe(a.id)}" aria-label="Сверить с сайтом ${label}">Сверить с сайтом</button><button type="button" class="btn small" data-action="seo-republish" data-id="${safe(a.id)}" aria-label="Обновить на сайте ${label}">Обновить на сайте</button>`;
     // Тестовая публикация, а цель уже настроена — можно отправить на сайт.
     else if (a.status === 'published' && a.publishMode === 'dry-run' && S.data?.site?.target?.type) retry = `<button type="button" class="btn small" data-action="seo-republish" data-id="${safe(a.id)}" aria-label="Отправить на сайт ${label}">Отправить на сайт</button>`;
     if (a.status === 'published' || a.siteChanged) retry += `<button type="button" class="btn text small" data-action="seo-pub-edit" data-id="${safe(a.id)}" aria-label="Править ${label}">${icon('pencil')} Править</button>`;
-    return `<li class="seo-pub${isPubFail(a) && !a.siteChanged ? ' failed' : ''}${a.siteChanged ? ' changed' : ''}"><div class="seo-pub-main"><h2 class="seo-pub-title">${safe(a.title)}</h2><div class="seo-pub-meta">${[date, link].filter(Boolean).join('<span aria-hidden="true">·</span>')}</div>${error}${gone}</div><div class="seo-pub-side">${state}${retry}</div></li>`;
+    return `<li class="seo-pub${isPubFail(a) && !a.siteChanged ? ' failed' : ''}${a.siteChanged ? ' changed' : ''}"><div class="seo-pub-main"><h2 class="seo-pub-title">${safe(a.title)}</h2><div class="seo-pub-meta">${[date, link].filter(Boolean).join('<span aria-hidden="true">·</span>')}</div>${error}${gone}${missing}</div><div class="seo-pub-side">${state}${retry}</div></li>`;
   }).join('');
   return `${head}${dry ? '<p class="notice seo-gap">Тестовые публикации сохранены на сервере кабинета, а не на сайте: SSH не настроен, статья сделана демо-генератором или включён тестовый режим.</p>' : ''}<ul class="panel seo-pubs">${rows}</ul>`;
 }
@@ -953,6 +957,22 @@ function detectMarkup() {
     ${facts.length ? `<details class="howto"><summary>Подробности проверки</summary><div class="howto-body seo-facts-grid">${facts.join('')}</div></details>` : ''}
     ${(d.notes || []).length ? `<ul class="seo-list hint">${d.notes.map((x) => `<li>${safe(human(x))}</li>`).join('')}</ul>` : ''}</section>`;
 }
+// Тело PUT /target из формы цели (то, что сейчас введено, а не черновик).
+function targetFormBody(form) {
+  const values = new FormData(form);
+  const tp = values.get('type') || S.targetDraft?.type || '';
+  const settings = {};
+  for (const [f, , t, , , cond] of TARGET_FIELDS[tp] || []) {
+    const v = String(values.get(f) ?? '').trim();
+    if (!fieldVisible(cond, { transport: values.get('transport') || '' })) continue;
+    if (v) settings[f] = t === 'number' ? Number(v) : v;
+  }
+  const body = { type: tp, settings };
+  const secret = String(values.get('secret') || '').trim();
+  if (secret) body.secret = secret;
+  return body;
+}
+const sameSettings = (a = {}, b = {}) => { const keys = new Set([...Object.keys(a), ...Object.keys(b)]); return [...keys].every((k) => String(a[k] ?? '') === String(b[k] ?? '')); };
 function fieldVisible(cond, settings) {
   if (!cond) return true;
   const [k, v] = cond.split('=');
@@ -972,6 +992,11 @@ function targetFields(draft) {
       for (let i = 0; i < opts.length; i += 2) radios.push(`<label class="pill"><input type="radio" name="transport" value="${opts[i]}" ${set.transport === opts[i] ? 'checked' : ''} data-target-transport>${opts[i + 1]}</label>`);
       return `<fieldset class="seo-tf-wide"><legend>${label}</legend><div class="pills">${radios.join('')}</div></fieldset>`;
     }
+    if (type.startsWith('select:')) {
+      const opts = type.slice(7).split('|').map((pair) => pair.split('='));
+      const value = String(set[f] ?? opts[0][0]);
+      return `<label class="field" data-when="${cond || ''}" ${hidden}><span>${label}</span><select name="${f}">${opts.map(([v, l]) => `<option value="${safe(v)}" ${value === v ? 'selected' : ''}>${safe(l)}</option>`).join('')}</select></label>`;
+    }
     const dl = lists[f]?.length ? `<datalist id="seo-dl-${f}">${lists[f].map(([v, l]) => `<option value="${safe(v)}">${safe(l)}</option>`).join('')}</datalist>` : '';
     return `<label class="field" data-when="${cond || ''}" ${hidden}><span>${label}${req ? '' : ' <span class="hint">(необязательно)</span>'}</span><input name="${f}" type="${type}" value="${safe(set[f] ?? '')}" placeholder="${safe(ph)}" autocomplete="off" spellcheck="false" ${dl ? `list="seo-dl-${f}"` : ''} ${req && !hidden ? 'required' : ''}>${dl}</label>`;
   }).join('');
@@ -985,6 +1010,7 @@ function targetForm(draft) {
   return `<form class="panel seo-card seo-gap" data-seo-form="target" aria-labelledby="seo-target-title"><h2 class="seo-card-title" id="seo-target-title">Куда публиковать</h2>
     <fieldset><legend class="seo-sr">Тип цели публикации</legend><div class="seo-types">${types}</div></fieldset>
     <div data-target-fields>${targetFields(draft)}</div>
+    ${String(draft.type).startsWith('wp-') ? '<p class="hint" data-wp-featured-hint>Если тема показывает изображение записи и в анонсе, и в самой статье — это поведение темы. Выберите «Не ставить» или скройте его в статье стилями (пример — в «Правилах для верстальщика»).</p>' : ''}
     <p class="hint">Статьи сервиса помечаются (<code>amp_id</code>), повторная публикация обновляет ту же запись. Существующие статьи сайта сервис только читает — для перелинковки и чтобы не повторять темы.</p>
     <p class="error" role="alert" data-error hidden></p>
     <div class="seo-conn-actions"><button type="submit" class="btn primary" ${draft.type ? '' : 'disabled'}>Сохранить цель</button>${site().target?.type ? '<button type="button" class="btn text small seo-danger-text" data-action="seo-target-clear">Сбросить (тестовая публикация)</button>' : ''}</div></form>`;
@@ -1404,8 +1430,7 @@ export async function click(action, button) {
   }
   if (action === 'seo-save-root') {
     button.disabled = true;
-    const body = { ...site(), webRoot: S.detect.webRoot };
-    delete body.nextSlots; delete body.target;
+    const body = { webRoot: S.detect.webRoot };
     S.data.site = { ...site(), ...(await api(P('/site'), 'PUT', body)) };
     button.closest('.seo-warnbox')?.remove();
     notify('Корень сайта сохранён.');
@@ -1423,11 +1448,18 @@ export async function click(action, button) {
     return;
   }
   if (action === 'seo-target-check') {
+    // «Проверить связь» проверяет то, что введено: несохранённые изменения формы сначала сохраняются.
+    const form = ctx.workspace.querySelector('[data-seo-form="target"]');
     const saved = site().target || {};
-    if (S.targetDraft && (S.targetDraft.type !== saved.type || JSON.stringify(S.targetDraft.settings || {}) !== JSON.stringify(saved.settings || {}))) {
-      notify('В форме другая цель, чем сохранённая. Сначала нажмите «Сохранить цель» — проверяется сохранённая.');
-      ctx.workspace.querySelector('[data-seo-form="target"] [type="submit"]')?.focus();
-      return;
+    if (form) {
+      const body = targetFormBody(form);
+      if (body.type && (body.type !== saved.type || !sameSettings(body.settings, saved.settings) || body.secret)) {
+        try {
+          S.data.site = { ...site(), target: await api(P('/target'), 'PUT', body) };
+          S.targetDraft = null;
+          notify('Изменения цели сохранены, проверяем связь…');
+        } catch (error) { notify(error.message); return; }
+      }
     }
     button.disabled = true;
     try {
@@ -1480,6 +1512,15 @@ export async function click(action, button) {
     paint('seo-published', ctx.state.key, publishedMarkup());
     ctx.workspace.querySelector(`[data-action="seo-check-site"][data-id="${CSS.escape(id)}"]`)?.focus();
     return;
+  }
+  if (action === 'seo-new-slug') {
+    const a = S.articles.find((x) => x.id === id);
+    const ok = await confirmDialog({ title: 'Опубликовать с другим адресом?', body: `<p>Адрес «${safe(a?.slug || '')}» на сайте занят записью, созданной не сервисом. Статья выйдет с адресом «${safe(a?.slug || '')}-2» (или следующим свободным).</p>`, confirm: 'Опубликовать' });
+    if (!ok) return;
+    await api(`/seo/articles/${id}/approve`, 'POST', { when: 'now', newSlug: true });
+    S.watch.add(id);
+    notify('Публикуем с новым адресом… Результат появится здесь.');
+    return reload();
   }
   if (action === 'seo-overwrite' || action === 'seo-republish') {
     const a = S.articles.find((x) => x.id === id);
@@ -1601,8 +1642,7 @@ async function onSubmit(event) {
   try {
     if (type === 'schedule' || type === 'site') {
       const st = site();
-      const body = { ...st };
-      delete body.nextSlots;
+      const body = {};
       if (type === 'site') {
         Object.assign(body, { domain: values.get('domain').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''), articlesPath: normalizePath(values.get('articlesPath')), cms: values.get('cms'), webRoot: values.get('webRoot').trim(), guidelines: String(values.get('guidelines') || '').trim() });
       } else {
@@ -1710,18 +1750,7 @@ async function onSubmit(event) {
       notify(S.article.imagesStale ? 'Сохранено. Картинки со старым заголовком — их можно обновить.' : 'Изменения сохранены.');
     }
     if (type === 'target') {
-      const draft = S.targetDraft || {};
-      const tp = values.get('type') || draft.type;
-      const settings = {};
-      for (const [f, , t, , , cond] of TARGET_FIELDS[tp] || []) {
-        const v = String(values.get(f) ?? '').trim();
-        if (!fieldVisible(cond, { transport: values.get('transport') || '' })) continue;
-        if (v) settings[f] = t === 'number' ? Number(v) : v;
-      }
-      const body = { type: tp, settings };
-      const secret = String(values.get('secret') || '').trim();
-      if (secret) body.secret = secret;
-      const res = await api(P('/target'), 'PUT', body);
+      const res = await api(P('/target'), 'PUT', targetFormBody(form));
       S.data.site = { ...site(), target: res };
       S.targetDraft = null; S.targetNote = '';
       notify('Цель публикации сохранена. Нажмите «Проверить связь».');

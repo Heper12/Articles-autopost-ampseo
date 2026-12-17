@@ -222,3 +222,24 @@ test('расход ИИ: статья отдаёт токены и баланс,
   assert.match(await csv.text(), /Итого/);
   assert.equal((await call('GET', `/api/seo/articles/${article.id}`)).data.balance.tokenPackage, 5_000_000);
 });
+
+test('цель WP: настройки (WP-CLI, картинки) сохраняются и не сбрасываются сохранением сайта целиком; newSlug', async () => {
+  const pid = (await call('GET', '/api/state')).data.projects[0].id;
+  let res = await call('PUT', `/api/seo/projects/${pid}/target`, { type: 'wp-posts', settings: { wp: '/home/c108966/bin/wp', featured: 'hero', heroInContent: 'yes' } });
+  assert.deepEqual(res.data.settings, { wp: '/home/c108966/bin/wp', featured: 'hero', heroInContent: 'yes' });
+  assert.equal((await call('PUT', `/api/seo/projects/${pid}/target`, { type: 'wp-posts', settings: { featured: 'both' } })).status, 400);
+  await call('PUT', `/api/seo/projects/${pid}/target`, { type: 'wp-posts', settings: { wp: '/home/c108966/bin/wp', featured: 'hero', heroInContent: 'yes' } });
+  await call('PUT', `/api/seo/projects/${pid}/site`, { palette: null });
+  const site = (await call('GET', `/api/seo/projects/${pid}`)).data.site;
+  res = await call('PUT', `/api/seo/projects/${pid}/site`, { ...site, enabled: false });
+  assert.equal(res.status, 200);
+  const after = (await call('GET', `/api/seo/projects/${pid}`)).data.site;
+  assert.deepEqual(after.target.settings, { wp: '/home/c108966/bin/wp', featured: 'hero', heroInContent: 'yes' });
+  assert.equal(after.paletteIsDefault, true, 'эхо сайта не сохраняет действующую палитру как свою');
+  const [planned] = (await call('POST', `/api/seo/projects/${pid}/plan`, { count: 1 })).data;
+  const review = await until(async () => { const a = (await call('GET', `/api/seo/articles/${planned.id}`)).data; return a.status === 'review' ? a : null; });
+  res = await call('POST', `/api/seo/articles/${planned.id}/approve`, { when: 'slot', newSlug: true });
+  assert.equal(res.status, 200);
+  assert.equal(res.data.slug, `${review.slug}-2`);
+  await call('PUT', `/api/seo/projects/${pid}/target`, { type: 'static-dir', settings: { dir: '/blog/' } });
+});

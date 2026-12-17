@@ -216,26 +216,32 @@ class AMP_Content {
         'amp_links' => wp_json_encode(array_values((array)($p['links'] ?? array())), JSON_UNESCAPED_UNICODE),
         'amp_meta_title' => (string)($p['metaTitle'] ?? ''), 'amp_meta_description' => (string)($p['metaDescription'] ?? ''),
       );
-      // Картинки: та же картинка (sha1) не грузится повторно; обложку, заменённую редактором, не трогаем.
+      // Картинки: та же картинка (sha1) не грузится повторно; изображение записи, заменённое редактором, не трогаем.
+      // options.featured: cover | hero | none — какая картинка станет изображением записи; options.heroInContent — вставить hero в начало текста.
+      $options = (array)($p['options'] ?? array());
+      $featured_role = in_array($options['featured'] ?? 'cover', array('cover', 'hero', 'none'), true) ? ($options['featured'] ?? 'cover') : 'cover';
       foreach ((array)($p['images'] ?? array()) as $role => $image) {
         if (!in_array($role, array('cover', 'hero'), true)) continue;
         $bytes = self::image_bytes($image, $allow_paths);
         if ($bytes === '') continue;
         $hash = sha1($bytes);
         $previous = (int)get_post_meta($id, $role === 'cover' ? '_amp_cover_id' : 'amp_hero_id', true);
-        if ($previous && (string)get_post_meta($previous, '_amp_hash', true) === $hash) { if ($role === 'hero') $meta['amp_hero_id'] = (string)$previous; continue; }
-        $attachment = self::attach($id, $image, $bytes, $hash);
+        $reused = $previous && (string)get_post_meta($previous, '_amp_hash', true) === $hash;
+        $attachment = $reused ? $previous : self::attach($id, $image, $bytes, $hash);
         if (!$attachment) continue;
-        if ($role === 'cover') {
+        if ($role === 'cover') update_post_meta($id, '_amp_cover_id', $attachment);
+        else $meta['amp_hero_id'] = (string)$attachment;
+        if ($role === $featured_role) {
           $thumbnail = (int)get_post_thumbnail_id($id);
-          $editor_changed = $thumbnail && $thumbnail !== $previous;
+          $ours = array((int)get_post_meta($id, '_amp_cover_id', true), (int)($meta['amp_hero_id'] ?? 0), $previous);
+          $editor_changed = $thumbnail && !in_array($thumbnail, $ours, true);
           if (!$editor_changed) set_post_thumbnail($id, $attachment);
-          update_post_meta($id, '_amp_cover_id', $attachment);
-          if ($previous && !$editor_changed) wp_delete_attachment($previous, true);
-        } else {
-          $meta['amp_hero_id'] = (string)$attachment;
-          if ($previous) wp_delete_attachment($previous, true);
         }
+        if (!$reused && $previous && (int)get_post_thumbnail_id($id) !== $previous) wp_delete_attachment($previous, true);
+      }
+      if (!empty($options['heroInContent']) && !empty($meta['amp_hero_id']) && function_exists('wp_get_attachment_url')) {
+        $hero_url = wp_get_attachment_url((int)$meta['amp_hero_id']);
+        if ($hero_url) wp_update_post(wp_slash(array('ID' => $id, 'post_content' => '<p class="amp-hero"><img src="' . esc_url($hero_url) . '" alt="' . esc_attr(wp_strip_all_tags($p['title'])) . '"></p>' . "\n" . wp_kses_post($p['content']))));
       }
       $seo = self::seo_plugin();
       if ($seo === 'yoast') { update_post_meta($id, '_yoast_wpseo_title', $meta['amp_meta_title']); update_post_meta($id, '_yoast_wpseo_metadesc', $meta['amp_meta_description']); }

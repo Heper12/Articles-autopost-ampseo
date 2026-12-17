@@ -45,3 +45,22 @@ test('в статье остаются только ссылки на свой �
   const html = sanitizeHtml('<p><a href="https://evil.com/x">злая</a> <a href="/uslugi/">своя</a> <a href="https://www.ampseo.ru/y">абс</a> <a href="http://ampseo.ru.evil.com/">похожая</a> <a href="mailto:a@b">почта</a></p>');
   assert.equal(keepSiteLinks(html, 'ampseo.ru'), '<p>злая <a href="/uslugi/">своя</a> <a href="https://www.ampseo.ru/y">абс</a> похожая почта</p>');
 });
+
+test('вложенность: незакрытый <ol> не утягивает хвост статьи в список, новый li закрывает предыдущий, p в p, li вне списка', async () => {
+  const { sanitizeHtml } = await import('../app/seo/sanitize.mjs');
+  const items = ['Аудит сайта', 'Сбор семантического ядра', 'Технические доработки', 'Работа со структурой', 'Контент', 'Внешние ссылки', 'Аналитика и отчётность']
+    .map((t) => `<li><strong>${t}.</strong> Описание.</li>`).join('\n');
+  const html = sanitizeHtml(`<p>Этапы:</p>\n<ol>\n${items}\n<p>Когда нужно агентство:</p>\n<ul><li>есть бюджет;</li></ul>\n<h2>Итог</h2><p>Текст.</p>`);
+  assert.match(html, /<li><strong>Аналитика и отчётность\.<\/strong> Описание\.<\/li>\n<\/ol><p>Когда нужно агентство:<\/p>/);
+  assert.match(html, /<\/ul>\n<h2>Итог<\/h2><p>Текст\.<\/p>$/);
+  assert.equal((html.match(/<ol>/g) || []).length, (html.match(/<\/ol>/g) || []).length);
+  assert.doesNotMatch(html, /<ol>(?:(?!<\/ol>)[\s\S])*<(?:p|h2)>/, 'внутри ol нет p/h2');
+  assert.equal(sanitizeHtml('<ul><li>один<li>два</ul>'), '<ul><li>один</li><li>два</li></ul>');
+  assert.equal(sanitizeHtml('<p>первый<p>второй'), '<p>первый</p><p>второй</p>');
+  assert.equal(sanitizeHtml('<p><strong>жирный<h2>Заголовок</h2>'), '<p><strong>жирный</strong></p><h2>Заголовок</h2>');
+  assert.equal(sanitizeHtml('<ul><li>пункт<h2>Раздел</h2><p>т</p>'), '<ul><li>пункт</li></ul><h2>Раздел</h2><p>т</p>');
+  assert.equal(sanitizeHtml('<li>сирота</li><p>т</p>'), '<ul><li>сирота</li></ul><p>т</p>');
+  assert.equal(sanitizeHtml('<ul><li>а<ul><li>б</li></ul></li><li>в</li></ul>'), '<ul><li>а<ul><li>б</li></ul></li><li>в</li></ul>', 'вложенный список в li сохраняется');
+  assert.equal(sanitizeHtml('<ul><li>а</li><ul><li>б</li></ul></ul>'), '<ul><li>а</li></ul><ul><li>б</li></ul>');
+  assert.equal(sanitizeHtml('<ol><li>а</li>текст<p>п</p>'), '<ol><li>а</li>текст</ol><p>п</p>');
+});

@@ -1,5 +1,6 @@
 // Публикация статьи по цели сайта (site.target): адаптеры wp-posts / wp-cpt-existing / wp-plugin / modx-parent / static-dir / hook
 // или тестовая (dry-run) в data/published/.
+import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
@@ -90,9 +91,10 @@ export class SiteChangedError extends SshError {
 }
 
 // Данные статьи для плагина и хука (см. docs/integration/HOOK_CONTRACT.md).
-export function payloadOf(article, site, images = [], { inline = true, paths = {} } = {}) {
+export function payloadOf(article, site, images = [], { inline = true, paths = {}, options } = {}) {
   return {
     ampId: article.id || '', revision: article.revision || 0, source: 'amp-content',
+    ...(options ? { options } : {}),
     title: article.title, slug: article.slug, metaTitle: article.metaTitle || '', metaDescription: article.metaDescription || '', lead: article.lead || '',
     content: article.html, keywords: article.keywords || [], links: article.links || [], cluster: article.clusterName || '',
     section: sectionPath(site.articlesPath), remoteId: article.remoteId || '', publishedAt: article.publishedAt || new Date().toISOString(),
@@ -298,7 +300,31 @@ async function findWpPost(client, ctx) {
     if (id) return id;
   }
   const bySlug = await exec(client, `${wp} post list --post_type=${shellQuote(type)} --post_status=any --name=${shellQuote(ctx.article.slug)} --field=ID --format=ids`);
-  return bySlug.code === 0 ? firstId(bySlug.stdout) : null;
+  const id = bySlug.code === 0 ? firstId(bySlug.stdout) : null;
+  if (!id) return null;
+  // Запись с тем же адресом, но без нашей пометки amp_id — чужая (создана не сервисом): не перезаписываем.
+  const mark = await exec(client, `${wp} post meta get ${id} amp_id`);
+  const ampId = mark.code === 0 ? mark.stdout.trim() : '';
+  if (!ampId || (ctx.article.id && ampId !== ctx.article.id)) throw new SlugTakenError();
+  return id;
+}
+
+export class SlugTakenError extends SshError {
+  constructor() {
+    super('На сайте уже есть запись с таким адресом, созданная не сервисом. Сервис её не перезаписал — опубликуйте статью с другим адресом.', 409);
+    this.code = 'slug_taken';
+  }
+}
+
+const sha1 = (bytes) => createHash('sha1').update(bytes).digest('hex');
+const metaGet = async (client, wp, id, key) => { if (!id) return ''; const r = await exec(client, `${wp} post meta get ${id} ${key}`); return r.code === 0 ? r.stdout.trim() : ''; };
+// Картинка в медиатеку WordPress без дублей: тот же файл (sha1) не загружается повторно.
+async function importOnce(client, wp, { path, postId, existingId, hashKey, extra = '' }) {
+  const hash = sha1(path.bytes);
+  if (existingId && (await metaGet(client, wp, existingId, hashKey)) === hash) return { hash, reused: true };
+  const result = await exec(client, `${wp} media import ${shellQuote(path.file)}${postId ? ` --post_id=${postId}` : ''}${extra} --porcelain`, { timeout: 60_000 });
+  const id = firstId(result.stdout.trim().split('\n').at(-1));
+  return { hash, id, reused: false };
 }
 
 const wpCli = {
@@ -308,11 +334,25 @@ const wpCli = {
     const temp = await serviceDir(client, 'tmp', root);
     const wp = wpCommand(ctx);
     const type = postTypeOf(ctx);
+    const file = (image) => ({ file: `${temp}/${imageName(image)}`, bytes: image.bytes });
     try {
-      await upload(client, [...images.map((image) => ({ path: `${temp}/${imageName(image)}`, bytes: image.bytes })), { path: `${temp}/content.html`, bytes: Buffer.from(article.html) }]);
+      await upload(client, images.map((image) => ({ path: `${temp}/${imageName(image)}`, bytes: image.bytes })));
       const existing = await findWpPost(client, ctx);
+      // Картинка главного экрана в начале статьи (по настройке; по умолчанию — нет).
+      const hero = images.find((image) => image.role === 'hero' && image.type !== 'image/svg+xml');
+      let heroHtml = '';
+      const heroMeta = {};
+      if (settings.heroInContent === 'yes' && hero) {
+        const imported = await importOnce(client, wp, { path: file(hero), existingId: existing, hashKey: '_amp_hero_hash' });
+        const heroUrl = imported.reused ? await metaGet(client, wp, existing, '_amp_hero_url') : imported.id ? (await exec(client, `${wp} post get ${imported.id} --field=guid`)).stdout.trim() : '';
+        if (/^https?:\/\//.test(heroUrl)) {
+          heroHtml = `<p class="amp-hero"><img src="${escapeHtml(heroUrl)}" alt="${escapeHtml(article.title)}"></p>\n`;
+          Object.assign(heroMeta, { _amp_hero_hash: imported.hash, _amp_hero_url: heroUrl });
+        }
+      }
+      await upload(client, [{ path: `${temp}/content.html`, bytes: Buffer.from(heroHtml + article.html) }]);
       const meta = { _yoast_wpseo_metadesc: article.metaDescription, _yoast_wpseo_title: article.metaTitle, rank_math_title: article.metaTitle, rank_math_description: article.metaDescription,
-        amp_id: article.id || '', amp_source: 'amp-content', amp_revision: String(article.revision || 0), ...(settings.template ? { _wp_page_template: settings.template } : {}) };
+        amp_id: article.id || '', amp_source: 'amp-content', amp_revision: String(article.revision || 0), ...heroMeta, ...(settings.template ? { _wp_page_template: settings.template } : {}) };
       const extra = type === 'post' ? `${settings.category ? ` --post_category=${shellQuote(settings.category)}` : ''}${settings.tags ? ` --tags_input=${shellQuote(settings.tags)}` : ''}` : '';
       const fields = `--post_title=${shellQuote(article.title)} --post_name=${shellQuote(article.slug)} --post_excerpt=${shellQuote(article.lead)} --meta_input=${shellQuote(JSON.stringify(meta))}${extra}`;
       const command = existing
@@ -322,12 +362,19 @@ const wpCli = {
       const id = existing || saved.stdout.trim().split('\n').at(-1);
       if (saved.code !== 0 || !/^\d+$/.test(id)) throw new SshError(`WordPress не сохранил запись. ${saved.stderr.slice(0, 300)}`.trim(), 502);
       if (type !== 'post' && settings.taxonomy && settings.term) await exec(client, `${wp} post term set ${id} ${shellQuote(settings.taxonomy)} ${shellQuote(settings.term)}`);
-      const cover = images.find((image) => image.role === 'cover');
-      if (cover) await exec(client, `${wp} media import ${shellQuote(`${temp}/${imageName(cover)}`)} --post_id=${id} --featured_image --porcelain`, { timeout: 60_000 });
-      const link = await exec(client, `${wp} post get ${id} --field=url`);
+      // Изображение записи (featured): обложка | картинка главного экрана | не ставить. Повтор — без дублей в медиатеке.
+      const featuredRole = settings.featured === 'none' ? null : settings.featured === 'hero' ? 'hero' : 'cover';
+      const featured = featuredRole && images.find((image) => image.role === featuredRole && image.type !== 'image/svg+xml');
+      if (featured) {
+        const imported = await importOnce(client, wp, { path: file(featured), postId: id, existingId: existing, hashKey: '_amp_featured_hash', extra: ' --featured_image' });
+        if (!imported.reused) await exec(client, `${wp} post meta update ${id} _amp_featured_hash ${shellQuote(imported.hash)}`);
+      }
+      // Адрес — из WordPress (постоянные ссылки сайта), а не собранный из домена.
+      const link = await exec(client, `${wp} post list --post__in=${id} --post_type=${shellQuote(type)} --post_status=any --field=url`);
       const content = await exec(client, `${wp} post get ${id} --field=post_content`, { limit: 2 * 1024 * 1024 });
-      return { url: link.code === 0 && link.stdout.trim() ? link.stdout.trim() : articleUrl(site, article.slug), remoteId: `wp:${id}`, path: `wp:${id}`, updated: Boolean(existing),
-        checksum: checksum(content.code === 0 ? content.stdout : article.html) };
+      const url = link.code === 0 ? link.stdout.trim().split('\n').find((line) => /^https?:\/\//.test(line.trim()))?.trim() : '';
+      return { url: url || articleUrl(site, article.slug), remoteId: `wp:${id}`, path: `wp:${id}`, updated: Boolean(existing),
+        checksum: checksum(content.code === 0 ? content.stdout : heroHtml + article.html) };
     } finally {
       await exec(client, `rm -rf ${shellQuote(temp)}`).catch(() => {});
     }
@@ -345,7 +392,15 @@ const wpCli = {
       const types = await exec(client, `${wpCommand(ctx)} post-type list --format=json --fields=name`);
       if (types.code === 0 && !String(types.stdout).includes(`"${ctx.settings.postType}"`)) throw new SshError(`Тип записей ${ctx.settings.postType} на сайте не найден.`, 400);
     }
-    return `WordPress ${version.stdout.trim()} отвечает.`;
+    const note = `WordPress ${version.stdout.trim()} отвечает.`;
+    // Адрес сайта в WordPress должен совпадать с доменом проекта, иначе это другая копия или сайт переехал.
+    const home = await exec(client, `${wpCommand(ctx)} option get home`);
+    const host = URL.parse(home.stdout.trim().split('\n').at(-1) || '')?.hostname?.toLowerCase().replace(/^www\./, '') || '';
+    const domain = hostOf(ctx.site.domain).replace(/^www\./, '');
+    if (home.code === 0 && host && domain && host !== domain) {
+      return { note, warning: `WordPress в этой папке отвечает как ${host}, а домен проекта — ${domain}. Похоже, сайт переехал или указана не та копия (корень сайта / путь к WP-CLI). Статьи уйдут на ${host}.` };
+    }
+    return note;
   },
 };
 
@@ -386,12 +441,14 @@ async function signedCall(ctx, method, url, payload, route) {
 const clipText = (text) => String(text || '').slice(0, 300);
 
 // ——— wp-plugin: REST плагина AMP Content (HMAC) или WP-CLI `wp amp-content` ———
+// Настройки картинок WordPress для плагина: изображение записи и картинка главного экрана в тексте.
+const wpImageOptions = (settings) => ({ featured: ['hero', 'none'].includes(settings.featured) ? settings.featured : 'cover', heroInContent: settings.heroInContent === 'yes' });
 const restBase = (ctx) => String(ctx.settings.restUrl || '').replace(/\/+$/, '');
 const wpPlugin = {
   async publish(client, ctx) {
     const { article, site, images } = ctx;
     if (ctx.settings.transport === 'rest') {
-      const answer = await signedCall(ctx, 'POST', `${restBase(ctx)}/articles`, payloadOf(article, site, images), '/articles');
+      const answer = await signedCall(ctx, 'POST', `${restBase(ctx)}/articles`, payloadOf(article, site, images, { options: wpImageOptions(ctx.settings) }), '/articles');
       return { url: answer.url, remoteId: `wp:${answer.id}`, path: `wp:${answer.id}`, updated: answer.created === false, checksum: answer.checksum || checksum(article.html) };
     }
     const root = normalizeRoot(site.webRoot);
@@ -399,7 +456,7 @@ const wpPlugin = {
     try {
       const paths = Object.fromEntries(images.map((image) => [image.role, `${temp}/${imageName(image)}`]));
       await upload(client, [...images.map((image) => ({ path: paths[image.role], bytes: image.bytes })),
-        { path: `${temp}/payload.json`, bytes: Buffer.from(JSON.stringify(payloadOf(article, site, images, { inline: false, paths }))) }]);
+        { path: `${temp}/payload.json`, bytes: Buffer.from(JSON.stringify(payloadOf(article, site, images, { inline: false, paths, options: wpImageOptions(ctx.settings) }))) }]);
       const result = await exec(client, `${wpCommand(ctx)} amp-content publish ${shellQuote(`${temp}/payload.json`)}`, { timeout: 90_000 });
       const answer = lastJson(result.stdout);
       if (result.code !== 0 || !answer?.id) throw new SshError(`Плагин AMP Content не сохранил статью. ${clipText(result.stderr || result.stdout)}`.trim(), 502);

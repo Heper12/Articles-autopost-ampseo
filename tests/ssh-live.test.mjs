@@ -117,12 +117,12 @@ test('публикация WordPress: значения только --ключ=�
   writeFileSync(wp, `#!/bin/bash\n[[ $1 == --path=* ]] && shift\necho "$@" >> ${wpRoot}/calls.log\ncase "$1 $2" in\n` +
     `  "post list") [ -f ${wpRoot}/created ] && echo 15;;\n  "post create") touch ${wpRoot}/created; echo 15;;\n  "post update") echo "Success";;\n` +
     `  "post get") echo https://a.ru/?p=15;;\n  "media import") echo 16;;\nesac\n`, { mode: 0o755 });
-  const post = { ...article, title: "Статья с 'кавычкой'", slug: 'wp-statya', metaDescription: '--porcelain начинается с дефисов' };
+  const post = { ...article, id: 'art-wp', title: "Статья с 'кавычкой'", slug: 'wp-statya', metaDescription: '--porcelain начинается с дефисов' };
   const site = { domain: 'a.ru', articlesPath: '/blog/', cms: 'wordpress', webRoot: wpRoot };
   const images = [{ role: 'cover', type: 'image/jpeg', bytes: Buffer.from([1]) }];
   const ssh = { settings: { ...settings(), wp }, secret: server.privateKey };
   const first = await publishArticle({ article: post, site, images, ssh, dataDir: wpRoot });
-  assert.deepEqual({ ...first, checksum: undefined }, { mode: 'ssh', url: 'https://a.ru/?p=15', path: 'wp:15', remoteId: 'wp:15', updated: false, checksum: undefined });
+  assert.deepEqual({ ...first, checksum: undefined }, { mode: 'ssh', url: 'https://a.ru/blog/wp-statya/', path: 'wp:15', remoteId: 'wp:15', updated: false, checksum: undefined });
   const second = await publishArticle({ article: post, site, images, ssh, dataDir: wpRoot });
   assert.equal(second.updated, true);
   const calls = readFileSync(join(wpRoot, 'calls.log'), 'utf8');

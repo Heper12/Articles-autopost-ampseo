@@ -90,6 +90,8 @@ export function seoSchema(db) {
   // Палитра картинок проекта и пожелания/промпты картинок статьи.
   add('seo_sites', 'palette', "TEXT NOT NULL DEFAULT ''");
   add('seo_articles', 'image_spec', "TEXT NOT NULL DEFAULT '{}'");
+  // HTTP-проверка опубликованного адреса с сервера кабинета: код ответа (0 — сайт не ответил), NULL — не проверялось.
+  add('seo_articles', 'site_http', 'INTEGER');
   // Миграция старого cms → target (настройки MODX/WP раньше лежали в SSH-подключении).
   const pending = db.prepare(`SELECT s.project_id, s.cms, s.articles_path, c.settings FROM seo_sites s
     LEFT JOIN seo_connections c ON c.project_id = s.project_id AND c.kind = 'ssh' WHERE s.target_type IS NULL`).all();

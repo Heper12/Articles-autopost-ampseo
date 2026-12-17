@@ -32,9 +32,9 @@ export function migrateCms(cms, sshSettings = {}, articlesPath = '/blog/') {
 
 const relPath = /^\/[\w\-./]*$/;
 const fields = {
-  'wp-posts': { category: /^[\w\-а-яё ]{1,100}$/i, tags: /^[\w\-а-яё ,]{1,300}$/i, wp: /^[\w\-./~]{1,200}$/ },
-  'wp-cpt-existing': { postType: /^[a-z0-9_-]{1,20}$/, taxonomy: /^[a-z0-9_-]{1,32}$/, term: /^[\w\-а-яё ]{1,100}$/i, template: /^[\w\-./]{1,120}$/, wp: /^[\w\-./~]{1,200}$/ },
-  'wp-plugin': { transport: /^(rest|cli)$/, restUrl: /^https?:\/\/\S{3,300}$/, sectionSlug: /^[a-z0-9-]{1,60}$/, wp: /^[\w\-./~]{1,200}$/ },
+  'wp-posts': { category: /^[\w\-а-яё ]{1,100}$/i, tags: /^[\w\-а-яё ,]{1,300}$/i, wp: /^[\w\-./~]{1,200}$/ , featured: /^(cover|hero|none)$/, heroInContent: /^(yes|no)$/ },
+  'wp-cpt-existing': { postType: /^[a-z0-9_-]{1,20}$/, taxonomy: /^[a-z0-9_-]{1,32}$/, term: /^[\w\-а-яё ]{1,100}$/i, template: /^[\w\-./]{1,120}$/, wp: /^[\w\-./~]{1,200}$/ , featured: /^(cover|hero|none)$/, heroInContent: /^(yes|no)$/ },
+  'wp-plugin': { transport: /^(rest|cli)$/, restUrl: /^https?:\/\/\S{3,300}$/, sectionSlug: /^[a-z0-9-]{1,60}$/, wp: /^[\w\-./~]{1,200}$/ , featured: /^(cover|hero|none)$/, heroInContent: /^(yes|no)$/ },
   'modx-parent': { parentId: /^\d{1,9}$/, templateId: /^\d{1,9}$/, coverTv: /^[\w-]{1,50}$/, php: /^[\w\-./~]{1,200}$/ },
   'static-dir': { dir: relPath, templateFrom: relPath },
   // Команда хука: путь и аргументы без метасимволов оболочки (запускается как `<command> publish`).
@@ -46,6 +46,7 @@ const messages = {
   transport: 'Выберите способ передачи.', restUrl: 'Адрес REST плагина — https://сайт/wp-json/amp-content/v1.', sectionSlug: 'Слаг раздела — латиница и дефис, например stati.',
   parentId: 'ID раздела-родителя MODX — число.', templateId: 'ID шаблона — число.', coverTv: 'TV обложки — латиница.', php: 'Путь к php — без пробелов.',
   dir: 'Каталог раздела — путь от корня сайта, например /blog/.', templateFrom: 'Путь к статье-образцу от корня сайта, например /blog/statya/index.html.',
+  featured: 'Изображение записи: обложка, картинка главного экрана или не ставить.', heroInContent: 'Картинка в начале статьи: да или нет.',
   command: 'Команда хука — путь к исполняемому файлу и аргументы без кавычек и спецсимволов.', url: 'Адрес приёмника — https://…',
 };
 
