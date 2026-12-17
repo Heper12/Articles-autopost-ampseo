@@ -9,6 +9,7 @@ import { guardedLookup, publicHostname } from './netguard.mjs';
 import { checksum, httpTransport, migrateCms, newNonce, sign } from './targets.mjs';
 import { exec, normalizeRoot, readRemote, resolveInside, serviceDir, SshError, upload, withSsh, writeWithBackup } from './ssh.mjs';
 import { escapeHtml, hostOf, originOf, shellQuote } from './util.mjs';
+import { sanitizeHtml } from './sanitize.mjs';
 
 const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/svg+xml': 'svg' };
 export const dryRunForced = () => process.env.SEO_PUBLISH_DRY_RUN === '1';
@@ -538,6 +539,8 @@ async function withTarget({ site, ssh, secret, http: transport, project, article
   const target = resolveTarget(site, ssh);
   const adapter = adapters[target.type];
   if (!adapter) throw new SshError('Цель публикации не настроена.', 400);
+  // Текст статьи ещё раз проходит санитайзер: в базе могут лежать версии, сохранённые до исправлений нормализации.
+  article = { ...article, html: sanitizeHtml(article.html || '') };
   const ctx = { article, site, project, images, target, settings: mergedSettings(target, ssh), secret: secret ?? site.targetSecret, http: transport };
   if (httpTransport(target)) return action(adapter, null, ctx);
   if (!ssh?.secret || !ssh.settings?.host) throw new SshError('SSH не настроен: заполните хост, пользователя и ключ или пароль.', 400);

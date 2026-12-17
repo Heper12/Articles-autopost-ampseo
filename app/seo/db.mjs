@@ -1,3 +1,4 @@
+import { sanitizeHtml } from './sanitize.mjs';
 import { migrateCms } from './targets.mjs';
 
 export function seoSchema(db) {
@@ -101,5 +102,11 @@ export function seoSchema(db) {
     try { ssh = JSON.parse(row.settings || '{}'); } catch {}
     const target = migrateCms(row.cms, ssh, row.articles_path);
     update.run(target.type, JSON.stringify(target.settings), row.project_id);
+  }
+  // Пересанитизация текстов статей: исправляет вложенность в версиях, сохранённых до нормализации списков.
+  const fix = db.prepare('UPDATE seo_articles SET html = ? WHERE id = ?');
+  for (const row of db.prepare("SELECT id, html FROM seo_articles WHERE html <> ''").all()) {
+    const clean = sanitizeHtml(row.html);
+    if (clean !== row.html) fix.run(clean, row.id);
   }
 }

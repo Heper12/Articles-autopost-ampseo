@@ -64,3 +64,11 @@ test('вложенность: незакрытый <ol> не утягивает 
   assert.equal(sanitizeHtml('<ul><li>а</li><ul><li>б</li></ul></ul>'), '<ul><li>а</li></ul><ul><li>б</li></ul>');
   assert.equal(sanitizeHtml('<ol><li>а</li>текст<p>п</p>'), '<ol><li>а</li>текст</ol><p>п</p>');
 });
+
+test('санитайзер идемпотентен на реальной статье с незакрытым списком', async () => {
+  const { sanitizeHtml } = await import('../app/seo/sanitize.mjs');
+  const html = '<p>а</p><ol><li>1</li><li>2</li><p>хвост</p><h2>Заголовок</h2><ul><li>x</li></ul></ol>';
+  const once = sanitizeHtml(html);
+  assert.equal(sanitizeHtml(once), once);
+  assert.ok(!/<ol>(?:(?!<\/ol>).)*<h2>/s.test(once));
+});
