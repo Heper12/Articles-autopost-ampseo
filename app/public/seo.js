@@ -378,6 +378,14 @@ async function loadBalances(key, refresh = false) {
   const box = ctx.workspace.querySelector('#seo-balances');
   if (box) box.outerHTML = balancesPanel();
 }
+// Остаток на счёте Z.AI по API: доступно, пополнено, бонусы, потрачено.
+const money = (value, currency) => value === null || value === undefined ? '—' : `${currency === 'CNY' ? '¥' : '$'}${num.format(value)}`;
+function accountMarkup(account) {
+  if (!account) return '';
+  const extra = [account.recharge !== null ? `пополнено ${money(account.recharge, account.currency)}` : '', account.gift ? `бонусы ${money(account.gift, account.currency)}` : '',
+    account.spent !== null ? `потрачено ${money(account.spent, account.currency)}` : '', account.frozen ? `заморожено ${money(account.frozen, account.currency)}` : ''].filter(Boolean).join(' · ');
+  return `<p class="seo-balance-sum">${money(account.balance, account.currency)}</p><p class="hint">Остаток на счёте Z.AI${extra ? ` · ${extra}` : ''}</p>`;
+}
 function quotaMarkup(q) {
   if (!q?.available) return '';
   const bars = q.windows.map((w) => `<li><span class="seo-quota-label">${safe(w.label)}</span><span class="seo-quota-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${w.percent}" aria-label="${safe(w.label)}: использовано ${w.percent}%"><span style="width:${w.percent}%" class="${w.percent >= 90 ? 'bad' : w.percent >= 70 ? 'warn' : ''}"></span></span><span class="seo-quota-num">${w.percent}%${w.resetAt ? ` <span class="hint">· сброс ${safe(when(w.resetAt))}</span>` : ''}</span></li>`).join('');
@@ -389,7 +397,7 @@ function balancesPanel() {
   if (!b) body = '<p class="hint" role="status">Загружаем…</p>';
   else if (b.error) body = `<p class="error">${safe(b.error)}</p>`;
   else {
-    const zai = b.zai?.available ? quotaMarkup(b.zai) : `<p>${balanceLine(b.zaiEstimate)}</p>${b.zai?.note ? `<p class="hint">${safe(human(b.zai.note))}</p>` : ''}`;
+    const zai = b.zai?.account || b.zai?.available ? `${accountMarkup(b.zai.account)}${quotaMarkup(b.zai)}${b.zai.checkedAt ? `<p class="hint">По API Z.AI, ${safe(when(b.zai.checkedAt))}</p>` : ''}` : `<p>${balanceLine(b.zaiEstimate)}</p>${b.zai?.note ? `<p class="hint">${safe(human(b.zai.note))}</p>` : ''}`;
     const t = b.topvisor;
     const tv = !b.topvisorConnected ? '<p class="hint">Топвизор не подключён.</p>'
       : t?.error ? `<p class="error">${safe(human(t.error))}</p>`
@@ -713,7 +721,7 @@ function previewMarkup() {
   else if (!a.html && isGenFail(a)) body = '';
   else body = `<article class="seo-article"><p class="seo-article-kicker">Блог${a.clusterName ? ` · ${safe(a.clusterName)}` : ''}</p><h2 class="seo-article-title">${safe(a.title)}</h2>${a.lead ? `<p class="seo-article-lead">${safe(a.lead)}</p>` : ''}<div class="seo-article-body">${articleHtml(a.html)}</div></article>`;
   const heroBlock = hero
-    ? `<figure class="seo-hero"><img src="${safe(imageUrl(hero))}" alt="Главный экран статьи «${safe(a.title)}»"><figcaption>Обложка и главный экран · ${gen}${a.imagesStale ? ' · <span class="seo-bad-text">на картинке старый заголовок</span>' : ''}</figcaption></figure>`
+    ? `<figure class="seo-hero"><img src="${safe(imageUrl(hero))}" alt="Главный экран статьи «${safe(a.title)}»"><figcaption><span>Главный экран · ${gen}${a.imagesStale ? ' · <span class="seo-bad-text">на картинке старый заголовок</span>' : ''}</span>${regenRole(a, 'hero')}</figcaption></figure>`
     : a.status === 'generating' || isGenFail(a) ? '' : '<div class="seo-hero seo-hero-empty"><span>Картинки ещё нет</span></div>';
   const tpl = (a.previewUrl ? `<a class="seo-browser-link" href="${safe(a.previewUrl)}" target="_blank" rel="noopener">В шаблоне сервиса</a>` : '')
     + (a.html ? `<a class="seo-browser-link" href="/api/seo/articles/${safe(a.id)}/site-preview" target="_blank" rel="noopener" title="Страница статьи вашего сайта со стилями сайта, в ней — этот текст">В дизайне сайта</a>` : '');
@@ -736,7 +744,7 @@ function factsMarkup() {
     <h3 class="seo-label">Кластер${a.clusterName ? ` «${safe(a.clusterName)}»` : ''} · ${plural(clusterCount, 'запрос', 'запроса', 'запросов')}</h3>${kw.length ? `<ul class="seo-chips">${chips}</ul>` : '<p class="hint">Ключи не указаны.</p>'}
     <h3 class="seo-label">Внутренние ссылки</h3>${links}
     <h3 class="seo-label">Мета</h3><dl class="seo-meta"><div><dt>Title <span class="${tlen > 70 ? 'seo-over' : ''}">${tlen} симв.</span></dt><dd>${safe(a.metaTitle) || '—'}</dd></div><div><dt>Description <span class="${dlen > 160 ? 'seo-over' : ''}">${dlen} симв.</span></dt><dd>${safe(a.metaDescription) || '—'}</dd></div></dl>
-    ${stale}${cover ? `<h3 class="seo-label">Обложка для анонса</h3><img class="seo-cover-thumb" src="${safe(imageUrl(cover))}" alt="Обложка статьи «${safe(a.title)}»">` : ''}
+    ${stale}${cover ? `<h3 class="seo-label">Обложка для анонса</h3><img class="seo-cover-thumb" src="${safe(imageUrl(cover))}" alt="Обложка статьи «${safe(a.title)}»">${regenRole(a, 'cover')}` : ''}
     <p class="hint seo-version">Версия ${num.format(a.revision || 1)} · ${a.generator === 'zai' ? 'Z.AI · GLM' : 'демо-генератор'}${a.updatedAt ? ` · ${safe(when(a.updatedAt))}` : ''}</p></section>`;
 }
 
@@ -745,6 +753,11 @@ function imagesProblemBox(a, published = false) {
   if (!a?.imagesProblem || a.status === 'generating') return '';
   return `<div class="seo-warnbox" role="status"><p>${safe(a.imagesProblem)}</p><div class="seo-conn-actions">
     <button type="button" class="btn small" data-action="seo-regen-images" data-id="${safe(a.id)}"${published ? ' data-published' : ''}>${icon('spark')} Перегенерировать картинки</button>${published ? '' : uploadButtons(a)}</div></div>`;
+}
+// Перегенерировать одну картинку (вторая остаётся).
+function regenRole(a, role) {
+  if (!['review', 'failed', 'approved'].includes(a.status)) return '';
+  return `<button type="button" class="btn text small" data-action="seo-regen-images" data-id="${safe(a.id)}" data-role="${role}">${icon('spark')} Перегенерировать ${role === 'cover' ? 'обложку' : 'главный экран'}</button>`;
 }
 function uploadButtons(a) {
   return [['cover', 'Своя обложка'], ['hero', 'Свой главный экран']].map(([role, label]) => `<label class="btn small seo-upload">${icon('upload')} ${label}<input type="file" accept="image/jpeg,image/png" class="seo-sr" data-seo-upload="${role}" data-id="${safe(a.id)}"></label>`).join('');
@@ -798,7 +811,8 @@ function imagesMarkup(published = false) {
       <label class="field"><span>Первый экран (hero)</span><textarea name="promptHero" rows="8" class="seo-code" maxlength="4000">${safe(a.imagePrompts?.hero || '')}</textarea></label>
       <p class="hint">Ручная правка промпта действует на одну генерацию. Пункты выше добавляются к промпту автоматически.</p></div></details>
     <p class="error" role="alert" data-error hidden></p>
-    <button type="submit" class="btn seo-outline" ${a.status === 'generating' ? 'disabled' : ''}>${icon('spark')} Перегенерировать картинки</button></form>`;
+    <fieldset class="seo-radios"><legend>Что перегенерировать</legend><div class="pills"><label class="pill"><input type="radio" name="roles" value="both" checked>Обе</label><label class="pill"><input type="radio" name="roles" value="cover">Только обложку</label><label class="pill"><input type="radio" name="roles" value="hero">Только главный экран</label></div></fieldset>
+    <button type="submit" class="btn seo-outline" ${a.status === 'generating' ? 'disabled' : ''}>${icon('spark')} Перегенерировать</button></form>`;
 }
 
 function historyMarkup() {
@@ -864,7 +878,7 @@ function mobileBar() {
 function moreSheet() {
   const a = S.article;
   const locked = a.status !== 'review';
-  ctx.dialog.innerHTML = `<div class="seo-sheet"><header class="dialog-head"><h2 class="section-title" id="dialog-title">Действия со статьёй</h2>${ctx.closeButton()}</header>
+  ctx.dialog.innerHTML = `<div class="seo-sheet dialog-wrap"><header class="dialog-head"><h2 class="section-title" id="dialog-title">Действия со статьёй</h2>${ctx.closeButton()}</header>
     <div class="dialog-body seo-sheet-body">
       ${isGenFail(a) ? '' : `<button type="button" class="btn" data-action="seo-approve-now" data-id="${safe(a.id)}" data-sheet ${locked ? 'disabled' : ''}>Опубликовать сейчас</button>
       <button type="button" class="btn" data-action="seo-edit" data-id="${safe(a.id)}" data-sheet ${locked ? 'disabled' : ''}>${icon('pencil')} Править вручную</button>`}
@@ -894,10 +908,11 @@ function pubImagesDialog() {
   const thumbs = ['cover', 'hero'].map((role) => {
     const img = a.images.find((i) => i.role === role);
     const name = role === 'cover' ? 'Обложка' : 'Главный экран';
-    return `<figure class="seo-pub-image">${img ? `<img src="${safe(imageUrl(img))}" alt="${name} статьи «${safe(a.title)}»">` : '<div class="seo-hero-empty"><span>Нет</span></div>'}<figcaption>${name}${img ? ` · ${img.generator === 'zai' ? 'Z.AI' : img.generator === 'upload' ? 'загружена' : 'заглушка'}` : ''}</figcaption></figure>`;
+    return `<figure class="seo-pub-image">${img ? `<img src="${safe(imageUrl(img))}" alt="${name} статьи «${safe(a.title)}»">` : '<div class="seo-hero-empty"><span>Нет</span></div>'}<figcaption>${name}${img ? ` · ${img.generator === 'zai' ? 'Z.AI' : img.generator === 'upload' ? 'загружена' : 'заглушка'}` : ''}</figcaption>
+      <button type="button" class="btn small" data-action="seo-regen-images" data-id="${safe(a.id)}" data-role="${role}" data-published>${icon('spark')} Перегенерировать ${role === 'cover' ? 'обложку' : 'главный экран'}</button></figure>`;
   }).join('');
   const live = a.publishMode !== 'dry-run' && a.remoteId;
-  ctx.dialog.innerHTML = `<div class="seo-pubimg"><header class="dialog-head"><h2 class="section-title" id="dialog-title">Картинки: ${safe(a.title)}</h2>${ctx.closeButton()}</header>
+  ctx.dialog.innerHTML = `<div class="seo-pubimg dialog-wrap"><header class="dialog-head"><h2 class="section-title" id="dialog-title">Картинки: ${safe(a.title)}</h2>${ctx.closeButton()}</header>
     <div class="dialog-body"><div class="seo-pub-images">${thumbs}</div>
     ${a.imagesPending && live ? `<div class="seo-warnbox"><p>Новые картинки сохранены в кабинете, на сайте пока старые.</p><button type="button" class="btn small primary" data-action="seo-push-images" data-id="${safe(a.id)}" data-sheet>${icon('upload')} Догрузить картинки на сайт</button></div>` : ''}
     ${imagesProblemBox(a, true)}${imagesMarkup(true)}</div></div>`;
@@ -923,20 +938,30 @@ async function deleteArticle(id) {
 
 // ================= ОПУБЛИКОВАНО
 async function loadPublished(key, focus) {
-  const [, list] = await Promise.all([loadProject(), api(P('/articles'))]);
+  const [, list, sync] = await Promise.all([loadProject(), api(P('/articles')), api(P('/sync')).catch(() => null)]);
   if (key !== ctx.state.key) return;
   const before = new Map(S.articles.map((a) => [a.id, a]));
+  const wasSyncing = S.sync?.running;
   S.articles = list.map(normArticle);
+  S.sync = sync;
   reportPublishing(before, S.articles);
+  if (wasSyncing && sync && !sync.running) notify(sync.error ? `Сверка: ${human(sync.error)}` : sync.missing ? `Сверка готова: не на сайте — ${sync.missing}.` : 'Сверка готова: все статьи на сайте.');
   paint('seo-published', key, publishedMarkup(), focus);
-  if (S.articles.some((a) => a.status === 'publishing' || a.imagesPushing || a.imageRegen)) poll('seo-published', key, () => loadPublished(key), 4000);
+  if (sync?.running) poll('seo-published', key, () => loadPublished(key), 2000);
+  else if (S.articles.some((a) => a.status === 'publishing' || a.imagesPushing || a.imageRegen)) poll('seo-published', key, () => loadPublished(key), 4000);
 }
 
 function publishedMarkup() {
   const items = S.articles.filter((a) => a.status === 'published' || a.status === 'publishing' || a.imageRegen || isPubFail(a))
-    .sort((x, y) => (isPubFail(y) - isPubFail(x)) || String(y.publishedAt || y.updatedAt || '').localeCompare(String(x.publishedAt || x.updatedAt || '')));
-  const head = `<header class="page-head"><div><h1 tabindex="-1">Опубликовано</h1><p class="lede">Статьи, которые сервис выложил на ${safe(domain() || 'сайт')}, и неудачные попытки.</p></div></header>`;
-  if (!items.length) return `${head}<div class="panel seo-empty seo-empty-big"><span class="seo-empty-icon" aria-hidden="true">${icon('sheet')}</span><div><h2 class="section-title">Публикаций пока нет</h2><p class="hint">Утвердите статью в очереди — после выхода она появится здесь.</p></div><button type="button" class="btn primary" data-action="seo-review">Открыть очередь</button></div>`;
+    .sort((x, y) => (Boolean(y.siteMissing) - Boolean(x.siteMissing)) || (isPubFail(y) - isPubFail(x)) || String(y.publishedAt || y.updatedAt || '').localeCompare(String(x.publishedAt || x.updatedAt || '')));
+  const sync = S.sync || {};
+  const syncBtn = `<button type="button" class="btn" data-action="seo-sync" ${sync.running ? 'disabled aria-busy="true"' : ''}>${icon('refresh')} ${sync.running ? 'Сверяем…' : 'Сверить с сайтом'}</button>`;
+  const head = `<header class="page-head seo-head"><div><h1 tabindex="-1">Опубликовано</h1><p class="lede">Статьи, которые сервис выложил на ${safe(domain() || 'сайт')}, и неудачные попытки.</p></div><div class="seo-actions">${syncBtn}</div></header>`;
+  const lost = S.articles.filter((a) => a.siteMissing && (a.status === 'published' || isPubFail(a)));
+  const syncLine = sync.finishedAt && !sync.running
+    ? `<p class="${lost.length || sync.error ? 'seo-warnbox' : 'notice'} seo-gap" role="status">Сверка ${safe(when(sync.finishedAt))}: ${sync.error ? safe(human(sync.error)) + ' ' : ''}${lost.length ? `<b>${plural(lost.length, 'статьи', 'статей', 'статей')} нет на сайте</b> — они выделены красным. Опубликуйте, поправьте или удалите их из сервиса (тема вернётся в анализ).` : 'все проверенные статьи есть на сайте.'}${sync.unchecked ? ` Не проверено: ${sync.unchecked}.` : ''}</p>`
+    : sync.running ? '<p class="notice seo-gap" role="status">Сверяем статьи с сайтом…</p>' : '';
+  if (!items.length) return `${head}${syncLine}<div class="panel seo-empty seo-empty-big"><span class="seo-empty-icon" aria-hidden="true">${icon('sheet')}</span><div><h2 class="section-title">Публикаций пока нет</h2><p class="hint">Утвердите статью в очереди — после выхода она появится здесь.</p></div><button type="button" class="btn primary" data-action="seo-review">Открыть очередь</button></div>`;
   const dry = items.some((a) => a.publishMode === 'dry-run');
   const rows = items.map((a) => {
     let state = '';
@@ -978,10 +1003,18 @@ function publishedMarkup() {
     if (a.status === 'published' || a.siteChanged) retry += `<button type="button" class="btn text small" data-action="seo-pub-edit" data-id="${safe(a.id)}" aria-label="Править ${label}">${icon('pencil')} Править</button>`;
     if (a.status === 'published' && !a.imagesPushing) retry += `<button type="button" class="btn text small" data-action="seo-pub-images" data-id="${safe(a.id)}" aria-label="Картинки ${label}">${icon('spark')} Картинки</button>`;
     if (!a.imageRegen && !a.imagesPushing && a.status !== 'publishing') retry += `<button type="button" class="btn text small seo-danger-text" data-action="seo-delete" data-id="${safe(a.id)}" aria-label="Удалить ${label}">Удалить</button>`;
+    const lostHere = a.siteMissing && (a.status === 'published' || isPubFail(a)) && !a.imageRegen && !a.imagesPushing;
+    if (lostHere) {
+      state = badge('Нет на сайте', 'failed');
+      retry = `<button type="button" class="btn small primary" data-action="seo-republish" data-id="${safe(a.id)}" aria-label="Опубликовать ${label}">Опубликовать</button>`
+        + `<button type="button" class="btn small" data-action="seo-pub-edit" data-id="${safe(a.id)}" aria-label="Редактировать ${label}">${icon('pencil')} Редактировать</button>`
+        + `<button type="button" class="btn small seo-danger" data-action="seo-forget" data-id="${safe(a.id)}" aria-label="Удалить из сервиса ${label}">Удалить из сервиса</button>`
+        + `<button type="button" class="btn text small" data-action="seo-pub-images" data-id="${safe(a.id)}" aria-label="Картинки ${label}">${icon('spark')} Картинки</button>`;
+    }
     const cover = a.images.find((i) => i.role === 'cover');
-    return `<li class="seo-pub${isPubFail(a) && !a.siteChanged ? ' failed' : ''}${a.siteChanged ? ' changed' : ''}">${cover ? `<img class="seo-pub-thumb" src="${safe(imageUrl(cover))}" alt="" loading="lazy">` : ''}<div class="seo-pub-main"><h2 class="seo-pub-title">${safe(a.title)}</h2><div class="seo-pub-meta">${[date, link].filter(Boolean).join('<span aria-hidden="true">·</span>')}</div>${error}${gone}${missing}</div><div class="seo-pub-side">${state}${retry}</div></li>`;
+    return `<li class="seo-pub${isPubFail(a) && !a.siteChanged ? ' failed' : ''}${a.siteChanged ? ' changed' : ''}${lostHere ? ' missing' : ''}">${cover ? `<img class="seo-pub-thumb" src="${safe(imageUrl(cover))}" alt="" loading="lazy">` : ''}<div class="seo-pub-main"><h2 class="seo-pub-title">${safe(a.title)}</h2><div class="seo-pub-meta">${[date, link].filter(Boolean).join('<span aria-hidden="true">·</span>')}</div>${error}${gone}${missing}</div><div class="seo-pub-side">${state}${retry}</div></li>`;
   }).join('');
-  return `${head}${dry ? '<p class="notice seo-gap">Тестовые публикации сохранены на сервере кабинета, а не на сайте: SSH не настроен, статья сделана демо-генератором или включён тестовый режим.</p>' : ''}<ul class="panel seo-pubs">${rows}</ul>`;
+  return `${head}${syncLine}${dry ? '<p class="notice seo-gap">Тестовые публикации сохранены на сервере кабинета, а не на сайте: SSH не настроен, статья сделана демо-генератором или включён тестовый режим.</p>' : ''}<ul class="panel seo-pubs">${rows}</ul>`;
 }
 
 // ================= ДОСТУПЫ И НАСТРОЙКИ
@@ -1281,8 +1314,8 @@ function aiSettingsMarkup(tabs) {
       <label class="field"><span>Лимит в месяц</span><input name="monthlyLimit" type="number" min="0" max="1000" value="${safe(img.monthlyLimit ?? 30)}"></label></div>
     </section>
     <section class="panel seo-card" aria-labelledby="seo-ai-balance"><h2 class="seo-card-title" id="seo-ai-balance">Баланс</h2>
-      ${S.aiQuota?.available ? `${quotaMarkup(S.aiQuota)}<p class="hint">Тариф и квота — по API Z.AI (метод мониторинга подписки${S.aiQuota.checkedAt ? `, обновлено ${safe(when(S.aiQuota.checkedAt))}` : ''}).</p>` : `<p class="hint">${safe(human(S.aiQuota?.note || ''))}</p>`}
-      <p class="hint">Для оплаты по токенам Z.AI не отдаёт баланс по API, поэтому остаток расчётный: пакет минус токены, которые сервис учёл с даты начала периода (тексты, перегенерации, пакеты постов).</p>
+      ${S.aiQuota?.account || S.aiQuota?.available ? `${accountMarkup(S.aiQuota.account)}${quotaMarkup(S.aiQuota)}<p class="hint">Баланс и квота — по API Z.AI${S.aiQuota.checkedAt ? `, обновлено ${safe(when(S.aiQuota.checkedAt))}` : ''}.</p>` : `<p class="hint">${safe(human(S.aiQuota?.note || ''))}</p>`}
+      <p class="hint">Ниже — расчётный остаток по пакету токенов: пакет минус токены, которые сервис учёл с даты начала периода (тексты, перегенерации, пакеты постов).</p>
       <div class="seo-grid-2"><label class="field"><span>Пакет токенов</span><input name="tokenPackage" type="number" min="0" step="1000" value="${safe(a.tokenPackage || '')}" placeholder="например 10000000"></label>
       <label class="field"><span>Дата начала периода</span><input name="periodStart" type="date" value="${safe(a.periodStart || '')}"></label></div>
       <p>${balanceLine(a.balance)}</p>
@@ -1503,9 +1536,10 @@ export async function click(action, button) {
   if (action === 'seo-regen' || action === 'seo-regen-images') {
     button.disabled = true;
     const images = action === 'seo-regen-images';
-    await api(`/seo/articles/${id}/regenerate`, 'POST', images ? { target: 'images', note: button.hasAttribute('data-published') || S.articles.find((x) => x.id === id)?.imagesProblem ? '' : 'Обновить картинки под новый заголовок' } : { target: 'both', note: '' });
+    const role = button.dataset.role;
+    await api(`/seo/articles/${id}/regenerate`, 'POST', images ? { target: 'images', ...(role ? { roles: [role] } : {}), note: role || button.hasAttribute('data-published') || S.articles.find((x) => x.id === id)?.imagesProblem ? '' : 'Обновить картинки под новый заголовок' } : { target: 'both', note: '' });
     if (ctx.dialog.open) ctx.dialog.close();
-    notify(images ? 'Перерисовываем картинки.' : 'Генерируем статью заново.');
+    notify(images ? (role ? `Перерисовываем ${role === 'cover' ? 'обложку' : 'главный экран'}, вторая картинка остаётся.` : 'Перерисовываем картинки.') : 'Генерируем статью заново.');
     return reload();
   }
   if (action === 'seo-approve') {
@@ -1553,6 +1587,21 @@ export async function click(action, button) {
     return reload();
   }
   if (action === 'seo-edit') return editDialog();
+  if (action === 'seo-sync') {
+    button.disabled = true;
+    S.sync = await api(P('/sync'), 'POST', {});
+    return void loadPublished(ctx.state.key);
+  }
+  if (action === 'seo-forget') {
+    const a = S.articles.find((x) => x.id === id);
+    const ok = await confirmDialog({ title: 'Удалить из сервиса?', danger: true, confirm: 'Удалить из сервиса',
+      body: `<p>«${safe(a?.title || '')}» удалится из списка вместе с картинками. На сайте статьи нет — там ничего не меняется. Запросы темы вернутся в анализ: по ним можно подобрать и сгенерировать статью заново.</p>` });
+    if (!ok) return;
+    await api(`/seo/articles/${id}`, 'DELETE', { fromSite: false });
+    notify('Статья удалена из сервиса. Тема снова доступна в «Подобрать темы».');
+    delete S.tabRows.clusters;
+    return reload('h1');
+  }
   if (action === 'seo-delete') {
     if (await deleteArticle(id)) return reload('h1');
     return;
@@ -1908,6 +1957,8 @@ async function onSubmit(event) {
       if (String(values.get('promptCover') || '').trim() !== (a.imagePrompts?.cover || '').trim()) prompts.cover = values.get('promptCover');
       if (String(values.get('promptHero') || '').trim() !== (a.imagePrompts?.hero || '').trim()) prompts.hero = values.get('promptHero');
       if (Object.keys(prompts).length) body.prompts = prompts;
+      const roles = values.get('roles');
+      if (roles === 'cover' || roles === 'hero') body.roles = [roles];
       await api(`/seo/articles/${a.id}/regenerate`, 'POST', body);
       if (a.status === 'published') {
         ctx.dialog.close();

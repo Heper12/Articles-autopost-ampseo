@@ -101,6 +101,9 @@ export function seoSchema(db) {
     status TEXT NOT NULL DEFAULT 'new', note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS seo_feedback_created ON seo_feedback(created_at DESC);`);
+  // Сверка с сайтом: статьи нет на сайте (1), проверена (site_checked_at); итог последней сверки — в seo_sites.
+  add('seo_articles', 'site_missing', 'INTEGER NOT NULL DEFAULT 0');
+  add('seo_sites', 'sync_state', "TEXT NOT NULL DEFAULT ''");
   // Миграция старого cms → target (настройки MODX/WP раньше лежали в SSH-подключении).
   const pending = db.prepare(`SELECT s.project_id, s.cms, s.articles_path, c.settings FROM seo_sites s
     LEFT JOIN seo_connections c ON c.project_id = s.project_id AND c.kind = 'ssh' WHERE s.target_type IS NULL`).all();

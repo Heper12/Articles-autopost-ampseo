@@ -10,7 +10,7 @@ import { seoSchema } from './db.mjs';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { imageInfo } from '../media.mjs';
 import { publicHostname, safeGet } from './netguard.mjs';
-import { applyTemplate, articleUrl, imageName, pingTarget, publishArticle, publishTarget, pushImages, removeArticle, renderPage, sectionPath, SiteChangedError, siteState } from './publish.mjs';
+import { applyTemplate, articleUrl, imageName, pingTarget, publishArticle, publishTarget, pushImages, removeArticle, renderPage, sectionPath, SiteChangedError, siteState, siteStates } from './publish.mjs';
 import { detectTarget } from './detect.mjs';
 import { documentPage } from './markdown.mjs';
 import { cmsOf, migrateCms, needsSecret, targetInput, targetLabel } from './targets.mjs';
@@ -283,7 +283,7 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
       url: row.published_url || (row.slug && value.domain ? expectedUrl(value, row.slug) : ''),
       scheduledAt: row.scheduled_at, timeZone: value.timeZone, publishedAt: row.published_at, publishedUrl: row.published_url, publishMode: row.publish_mode,
       publishNote: row.publish_note || '', imagesStale: Boolean(row.images_stale), imagesPending: Boolean(row.images_pending), imagesPushing: pushingImages.has(row.id),
-      imageRegen: row.status === 'generating' && row.regen_return === 'published', imagesProblem: imageProblem(row.id),
+      imageRegen: row.status === 'generating' && row.regen_return === 'published', imagesProblem: imageProblem(row.id), siteMissing: Boolean(row.site_missing),
       remoteId: row.remote_id || '', targetType: row.target_type || '', siteHttp: row.site_http ?? null,
       siteFound: row.site_http === null || row.site_http === undefined ? null : row.site_http === 200, siteChanged: Boolean(row.site_changed), siteCheckedAt: row.site_checked_at || null, errorCode: row.error_code || '',
       dryRunPath: row.publish_mode === 'dry-run' && row.slug ? `data/published/${row.project_id}/${row.slug}/` : null,
@@ -377,9 +377,12 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
       const oldImages = imageRows(id);
       const placeholdersOnly = oldImages.every((image) => image.generator === 'placeholder');
       const refreshImages = target !== 'text' || !oldImages.length || placeholdersOnly;
+      // Перегенерация одной картинки: только эта роль, вторая остаётся (если её нет — делаем обе).
+      const onlyRoles = target === 'images' && Array.isArray(spec.pendingRoles) ? spec.pendingRoles.filter((role) => ['cover', 'hero'].includes(role)) : null;
+      const imageRoles = onlyRoles?.length && ['cover', 'hero'].every((role) => onlyRoles.includes(role) || oldImages.some((image) => image.role === role)) ? onlyRoles : ['cover', 'hero'];
       // Для «только текст» с AI-картинками новые платные картинки не заказываем — помечаем, что они могли устареть.
       const images = refreshImages
-        ? await (writer.makeImages || makeImages)({ article, site: value, refinements, revision, quota: imageQuota(row.project_id), palette, spec, prompts: spec.pendingPrompts || {},
+        ? await (writer.makeImages || makeImages)({ article, site: value, refinements, revision, quota: imageQuota(row.project_id), palette, spec, prompts: spec.pendingPrompts || {}, roles: imageRoles,
           ...(target === 'text' ? { apiKey: '' } : {}) })
         : null;
       const stale = !images && textChanged && article.title !== row.title ? 1 : images ? 0 : row.images_stale;
@@ -394,7 +397,7 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
           db.prepare("UPDATE seo_articles SET status = 'published', regen_return = NULL, revision = ?, history = ?, images_stale = 0, images_pending = 1, error = ?, updated_at = ? WHERE id = ?")
             .run(revision, JSON.stringify([...history.map(({ cluster: _, ...item }) => item), entry].slice(-20)), images?.find((image) => image.note)?.note || '', nowIso(), id);
           if (images) saveImages(id, images);
-          if (images && spec.pendingPrompts) { const { pendingPrompts: _, ...rest } = spec; db.prepare('UPDATE seo_articles SET image_spec = ? WHERE id = ?').run(JSON.stringify(rest), id); }
+          if (images && (spec.pendingPrompts || spec.pendingRoles)) { const { pendingPrompts: _, pendingRoles: __, ...rest } = spec; db.prepare('UPDATE seo_articles SET image_spec = ? WHERE id = ?').run(JSON.stringify(rest), id); }
           return;
         }
         const entry = { revision, at: nowIso(), target, generator: article.generator, title: article.title, clusterName: cluster.name, cluster,
@@ -407,7 +410,7 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
           JSON.stringify([...history.map(({ cluster: _, ...item }) => item), entry].slice(-20)), stale, nowIso(), id);
         if (images) saveImages(id, images);
         // Ручные промпты действуют на одну генерацию; накопленные «добавить/убрать/изменить» остаются.
-        if (images && spec.pendingPrompts) { const { pendingPrompts: _, ...rest } = spec; db.prepare('UPDATE seo_articles SET image_spec = ? WHERE id = ?').run(JSON.stringify(rest), id); }
+        if (images && (spec.pendingPrompts || spec.pendingRoles)) { const { pendingPrompts: _, pendingRoles: __, ...rest } = spec; db.prepare('UPDATE seo_articles SET image_spec = ? WHERE id = ?').run(JSON.stringify(rest), id); }
         setClusterStatus(current.cluster_id, 'in_review');
       });
     } catch (error) {
@@ -419,8 +422,9 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
         .run(clip(error.message || 'Не удалось сгенерировать статью.', 400), nowIso(), id);
     }
   }
+  // Заменяются только роли из images (перегенерация одной картинки не трогает вторую).
   function saveImages(id, images) {
-    db.prepare('DELETE FROM seo_images WHERE article_id = ?').run(id);
+    for (const role of new Set(images.map((image) => image.role))) db.prepare('DELETE FROM seo_images WHERE article_id = ? AND role = ?').run(id, role);
     const insert = db.prepare('INSERT INTO seo_images (id, article_id, role, type, bytes, prompt, generator, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
     for (const image of images) insert.run(randomUUID(), id, image.role, image.type, image.bytes, image.prompt, image.generator, nowIso());
   }
@@ -491,6 +495,8 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
     if (!row.html) fail(409, 'У статьи нет текста.');
     if (target(row.project_id, row).mode !== 'dry-run') { const problem = imageProblem(row.id); if (problem) throw noImages(problem); }
     const value = site(row.project_id);
+    // Статьи нет на сайте (сверка) — публикуем как новую: старая запись удалена, сверять текст не с чем.
+    if (row.site_missing) db.prepare("UPDATE seo_articles SET remote_id = '', checksum = '', site_changed = 0 WHERE id = ?").run(row.id);
     db.prepare("UPDATE seo_articles SET status = 'approved', failed_phase = NULL, scheduled_at = ?, error = '', error_code = '', images_pending = 0, updated_at = ? WHERE id = ?").run(wallMinute(clock(), value.timeZone), nowIso(), row.id);
     if (force) forced.add(row.id); else forced.delete(row.id);
     publish(row.id);
@@ -551,9 +557,9 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
         forced.delete(id);
         const live = result.mode !== 'dry-run';
         db.prepare(`UPDATE seo_articles SET status = 'published', failed_phase = NULL, published_at = ?, published_url = ?, publish_mode = ?, publish_note = ?, error = '', error_code = '',
-          remote_id = ?, checksum = ?, target_type = ?, site_changed = 0, site_checked_at = ?, site_http = NULL, images_pending = CASE WHEN ? THEN 0 ELSE images_pending END, updated_at = ? WHERE id = ?`)
+          remote_id = ?, checksum = ?, target_type = ?, site_changed = 0, site_checked_at = ?, site_http = NULL, images_pending = CASE WHEN ? THEN 0 ELSE images_pending END, site_missing = CASE WHEN ? THEN 0 ELSE site_missing END, updated_at = ? WHERE id = ?`)
           .run(nowIso(), result.url, result.mode, destination.mode === 'dry-run' ? destination.reason || '' : [result.updated ? 'Запись уже была на сайте — обновлена, дубль не создан.' : '', result.note || ''].filter(Boolean).join(' '),
-            live ? result.remoteId || '' : row.remote_id, live ? result.checksum || '' : row.checksum, live ? value.target.type : row.target_type, live ? nowIso() : row.site_checked_at, live ? 1 : 0, nowIso(), id);
+            live ? result.remoteId || '' : row.remote_id, live ? result.checksum || '' : row.checksum, live ? value.target.type : row.target_type, live ? nowIso() : row.site_checked_at, live ? 1 : 0, live ? 1 : 0, nowIso(), id);
         // Тестовая публикация — статья есть, но на сайте её нет: тема остаётся «planned», не закрывается.
         setClusterStatus(row.cluster_id, live ? 'published' : 'planned');
         if (live) await checkUrl(id, result.url);
@@ -683,6 +689,53 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
         const message = error instanceof SshError || error?.code === 'no_images' ? error.message : `Картинки не отправлены: ${clip(error.message, 200) || 'неизвестная ошибка'}.`;
         db.prepare('UPDATE seo_articles SET error = ?, site_changed = CASE WHEN ? THEN 1 ELSE site_changed END, updated_at = ? WHERE id = ?').run(message, error instanceof SiteChangedError ? 1 : 0, nowIso(), row.id);
       } finally { pushingImages.delete(row.id); }
+    });
+  }
+
+
+  // ——— Сверка с сайтом: какие статьи из «Опубликовано» на самом деле есть на сайте ———
+  // Живые публикации проверяются адаптером цели (одно SSH-подключение) и HTTP по адресу; тестовые — «нет на сайте» без проверки.
+  const syncing = new Set();
+  const syncView = (pid) => ({ ...parse(db.prepare('SELECT sync_state FROM seo_sites WHERE project_id = ?').get(pid)?.sync_state, {}), running: syncing.has(pid) });
+  function startSync(pid) {
+    if (syncing.has(pid)) fail(409, 'Сверка уже идёт.');
+    const value = site(pid);
+    const destination = target(pid);
+    syncing.add(pid);
+    const startedAt = nowIso();
+    const save = (state) => db.prepare('UPDATE seo_sites SET sync_state = ? WHERE project_id = ?').run(JSON.stringify(state), pid);
+    setImmediate(async () => {
+      try {
+        const rows = db.prepare("SELECT * FROM seo_articles WHERE project_id = ? AND (status = 'published' OR (status = 'failed' AND failed_phase = 'publish' AND remote_id != ''))").all(pid);
+        const live = rows.filter((row) => ['ssh', 'http'].includes(row.publish_mode) && row.target_type === value.target.type);
+        const offline = rows.filter((row) => !live.includes(row));
+        let states = [];
+        let error = '';
+        if (live.length) {
+          if (destination.mode === 'dry-run') error = 'Цель публикации не настроена или публикация заблокирована — живые статьи не проверены.';
+          else {
+            try { states = await sshCall(() => siteStates({ site: value, ssh: connection(pid, 'ssh'), secret: targetSecret(pid), http: writer.http, project: projectRow(pid) }, live.map(articleForSite))); }
+            catch (failure) { error = failure.message || 'Сайт не ответил.'; }
+          }
+        }
+        const byId = new Map(states.map((state) => [state.id, state]));
+        let missing = 0;
+        let checked = 0;
+        for (const row of live) {
+          const state = byId.get(row.id);
+          if (!state || state.exists === null) continue;
+          checked += 1;
+          let gone = !state.exists;
+          // Запись есть, но адрес отвечает 404/410 — тоже «нет на сайте» (черновик, корзина, другой адрес).
+          if (!gone && row.published_url) { const status = await checkUrl(row.id, row.published_url); if (status === 404 || status === 410) gone = true; }
+          if (gone) missing += 1;
+          db.prepare('UPDATE seo_articles SET site_missing = ?, site_changed = ?, site_checked_at = ? WHERE id = ?').run(gone ? 1 : 0, state.changed ? 1 : 0, nowIso(), row.id);
+        }
+        for (const row of offline) db.prepare('UPDATE seo_articles SET site_missing = 1, site_checked_at = ? WHERE id = ?').run(nowIso(), row.id);
+        save({ startedAt, finishedAt: nowIso(), total: rows.length, checked, missing: missing + offline.length, offline: offline.length, unchecked: live.length - checked, error });
+      } catch (failure) {
+        save({ startedAt, finishedAt: nowIso(), error: failure.message || 'Сверка не удалась.' });
+      } finally { syncing.delete(pid); }
     });
   }
 
@@ -949,6 +1002,10 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
         return json(res, clusterView(db.prepare('SELECT * FROM seo_clusters WHERE id = ?').get(cluster.id)));
       }
       if (method === 'GET' && rest === '/covered') return json(res, coveredClusters(pid));
+      if (rest === '/sync') {
+        if (method === 'POST') { startSync(pid); return json(res, syncView(pid), 202); }
+        if (method === 'GET') return json(res, syncView(pid));
+      }
       if (method === 'GET' && rest === '/balances') return json(res, await balances(pid, url.searchParams.get('refresh') === '1'));
       if (method === 'GET' && rest === '/publish-target') {
         const articleId = url.searchParams.get('articleId');
@@ -1085,6 +1142,13 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
       if (method === 'POST' && action === '/regenerate') {
         const data = await readJson(req);
         const target = data.target === undefined ? 'both' : targets.includes(data.target) ? data.target : fail(400, 'Что перегенерировать: текст, картинки или оба.');
+        // Одна картинка: roles = ['cover'] или ['hero'] — вторая остаётся как есть.
+        let roles = null;
+        if (data.roles !== undefined) {
+          if (!Array.isArray(data.roles) || !data.roles.length || data.roles.some((role) => !['cover', 'hero'].includes(role))) fail(400, 'Какие картинки: cover и/или hero.');
+          if (target === 'text') fail(400, 'Выбор картинок — при перегенерации картинок.');
+          roles = [...new Set(data.roles)];
+        }
         // Картинки: «Добавить / Убрать / Изменить» копятся в image_spec; ручные промпты (cover/hero) — на эту генерацию; палитра статьи.
         if (data.imageEdits !== undefined || data.prompts !== undefined || data.palette !== undefined) {
           if (target === 'text') fail(400, 'Пожелания к картинкам — при перегенерации картинок.');
@@ -1105,6 +1169,11 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
           }
           if (data.palette !== undefined) { const override = paletteInput(data.palette, fail); if (override) spec.palette = override; else delete spec.palette; }
           if (!['review', 'failed', 'approved', 'published'].includes(row.status)) fail(409, 'Перегенерировать можно статью на утверждении, с ошибкой или опубликованную.');
+          db.prepare('UPDATE seo_articles SET image_spec = ? WHERE id = ?').run(JSON.stringify(spec), row.id);
+        }
+        {
+          const spec = parse(articleRow(row.id).image_spec, {});
+          if (roles && roles.length < 2) spec.pendingRoles = roles; else delete spec.pendingRoles;
           db.prepare('UPDATE seo_articles SET image_spec = ? WHERE id = ?').run(JSON.stringify(spec), row.id);
         }
         regenerate(row, target, clip(data.note, 2000));
@@ -1138,7 +1207,7 @@ export function createSeo({ db, transaction, RequestError, readJson, json, dataD
         const value = site(row.project_id);
         if (row.target_type !== value.target.type) fail(409, 'Цель публикации сайта сменилась — сверка со старой записью невозможна.');
         const state = await sshCall(() => siteState({ site: value, ssh: connection(row.project_id, 'ssh'), secret: targetSecret(row.project_id), http: writer.http, article: articleForSite(row) }));
-        db.prepare('UPDATE seo_articles SET site_changed = ?, site_checked_at = ? WHERE id = ?').run(state.changed ? 1 : 0, nowIso(), row.id);
+        db.prepare('UPDATE seo_articles SET site_changed = ?, site_missing = ?, site_checked_at = ? WHERE id = ?').run(state.changed ? 1 : 0, state.exists ? 0 : 1, nowIso(), row.id);
         await checkUrl(row.id, row.published_url);
         return json(res, { ...articleView(articleRow(row.id), true), siteExists: state.exists });
       }

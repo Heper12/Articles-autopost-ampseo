@@ -229,7 +229,7 @@ ${text}
 
 // ——— Палитра и структура промпта картинок ———
 export const defaultPalette = Object.freeze({ colors: ['#241a35', '#5c38b0', '#465bda'], accent: '#8b6cf0' });
-export const defaultExclude = Object.freeze(['текст', 'буквы', 'цифры', 'логотипы', 'водяные знаки', 'лица крупным планом']);
+export const defaultExclude = Object.freeze(['любой текст, буквы и цифры', 'иероглифы', 'вывески и экраны с надписями', 'логотипы', 'водяные знаки', 'лица крупным планом']);
 const hex = /^#[0-9a-f]{6}$/i;
 
 // Палитра: до 5 цветов #rrggbb + акцент. null/'' — сбросить (взять палитру проекта / по умолчанию).
@@ -262,25 +262,50 @@ export function mergeImageSpec(spec = {}, edits = {}) {
 
 const keywordText = (keywords = []) => keywords.map((item) => (typeof item === 'string' ? item : item?.q)).filter(Boolean).slice(0, 4).join(', ');
 
-// Промпт: сюжет из статьи + стиль + палитра + что должно быть + чего НЕ должно быть + формат.
+// Промпт (по-русски — его видит и правит пользователь): конкретная сцена по теме + стиль + палитра + что должно быть + чего НЕ должно быть + формат.
+// Заголовок не берём в кавычки: модель картинок пытается его «написать» — отсюда битые надписи и иероглифы.
 export function imagePrompt(role, article, refinements = [], { palette, spec = {} } = {}) {
   const colors = effectivePalette(palette);
   const notes = refinementText(refinements, 'images');
-  const subject = role === 'hero'
-    ? `Сюжет: широкая сцена для первого экрана статьи «${article.title}»`
-    : `Сюжет: обложка для карточки статьи «${article.title}»`;
-  const lead = clip(article.lead, 220);
+  const topic = String(article.title || '').replace(/[«»"“”]/g, '');
+  const lead = clip(article.lead, 220).replace(/[«»"“”]/g, '').replace(/[.!?…\s]+$/, '');
   const topics = keywordText(article.keywords);
   const must = [...(spec.add || []), ...notes];
   return [
-    `${subject}${lead ? `. О чём статья: ${lead}` : ''}${topics ? `. Темы: ${topics}` : ''}.`,
-    'Стиль: современная аккуратная редакционная иллюстрация, чистая композиция, мягкий свет, без лишних деталей.',
+    `Сюжет: ${role === 'hero' ? 'широкая сцена для первого экрана статьи' : 'обложка карточки статьи'} — реальные предметы, люди за работой или место, по которым тема понятна без слов. Тема: ${topic}${lead ? `. Суть: ${lead}` : ''}${topics ? `. Ключевые понятия: ${topics}` : ''}.`,
+    'Стиль: реалистичная коммерческая фотография или детальная фотореалистичная 3D-сцена, профессиональный свет, резкий фокус, высокая детализация, естественные пропорции, чистый фон без мусора.',
     `Палитра: ${colors.colors.join(', ')}; акцентный цвет ${colors.accent}.`,
-    `Что должно быть: ${must.length ? must.join('; ') : 'предмет статьи как главный объект, понятный без подписи'}.`,
+    `Что должно быть: ${must.length ? must.join('; ') : 'главный предмет темы крупно, 1–3 смысловых объекта, понятная композиция'}.`,
     ...(spec.change?.length ? [`Изменить: ${spec.change.join('; ')}.`] : []),
     `Чего НЕ должно быть: ${[...defaultExclude, ...without(spec.remove || [], defaultExclude)].join(', ')}.`,
-    `Формат: ${role === 'hero' ? 'горизонтальный 16:9 (1728×960), главное — в центре кадра' : 'горизонтальный 3:2 (1568×1056)'}, без рамок и подписей.`,
+    `Формат: ${role === 'hero' ? 'горизонтальный 16:9, главное — в центре кадра, по краям спокойный фон' : 'горизонтальный 3:2, главный объект занимает треть-половину кадра'}, без рамок, коллажей и подписей.`,
   ].join('\n');
+}
+
+// Обязательное окончание промпта для модели картинок (по-английски — так модель слушается лучше).
+export const noTextRule = 'Absolutely no text anywhere in the image: no letters, words, numbers, captions, labels, signs, logos, watermarks, Chinese or any other characters, no screens or papers with writing. Photorealistic, sharp focus, high detail, clean composition, natural proportions, no distorted hands or faces, no artifacts.';
+
+// Русский промпт → английский промпт для glm-image через текстовую модель: конкретная сцена, все пожелания, без текста на картинке.
+export async function visualPrompt(promptRu, role, { apiKey = zaiKey(), model = textModel(), http = fetch } = {}) {
+  const messages = [
+    { role: 'system', content: 'You write prompts for the text-to-image model glm-image. Turn the Russian brief into ONE English prompt of 60-120 words that describes a concrete, realistic, meaningful scene: real objects, setting, people in action if relevant, composition, camera angle, lighting, colors from the palette. The scene must make the topic obvious without any words. Keep every "must have", "must not have" and "change" wish from the brief. Never ask for text, letters, labels, signs, documents, screens with writing, charts with numbers, logos or brand names. Return JSON {"prompt": "..."}.' },
+    { role: 'user', content: `Image role: ${role === 'hero' ? 'wide hero banner 16:9' : 'article cover 3:2'}.\nBrief:\n${promptRu}` },
+  ];
+  const response = await http(`${baseUrl()}/chat/completions`, {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(90_000),
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, messages, response_format: { type: 'json_object' }, temperature: 0.6, max_tokens: 4000,
+      ...(reasoningModel(model) ? { reasoning_effort: 'low' } : { thinking: { type: 'disabled' } }) }),
+  });
+  const body = await response.text();
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  let usage = null;
+  let prompt = '';
+  try { const json = JSON.parse(body); usage = json.usage; prompt = JSON.parse(String(json.choices?.[0]?.message?.content || '').replace(/^```(?:json)?\s*|\s*```$/g, '')).prompt || ''; } catch {}
+  recordUsage({ kind: 'text', model, ...tokensOf(usage) });
+  prompt = String(prompt).replace(/\s+/g, ' ').trim();
+  if (prompt.length < 40 || /[а-яё]/i.test(prompt)) throw new Error('bad prompt');
+  return prompt.slice(0, 1500);
 }
 
 // Картинки выключены в «ИИ и ключи» (или SEO_IMAGE_PROVIDER=none) — всегда SVG-обложки.
@@ -313,21 +338,26 @@ export async function zaiImage(apiKey, prompt, size, { http = fetch, normalize =
   // Ключ уходит только на фиксированный адрес генерации; ссылка на файл скачивается без него.
   const download = await http(address.href, { redirect: 'error', signal: AbortSignal.timeout(40_000) });
   if (!download.ok) { await download.body?.cancel(); throw new Error('Не удалось скачать изображение Z.AI.'); }
-  return normalize(await limited(download, 12 * 1024 * 1024));
+  return normalize(await limited(download, 12 * 1024 * 1024), undefined, 1920);
 }
 
 // quota.available() — есть ли место в месячном лимите; quota.debit() — списать, вызывается только после успешной генерации.
 // palette/spec — палитра и накопленные пожелания; prompts — промпт, отредактированный вручную (для обложки/hero), главнее собранного.
-export async function makeImages({ article, site, refinements = [], revision = 0, apiKey = imageKey(), generate = zaiImage, quota = { available: () => true, debit: () => {} }, roles = ['cover', 'hero'], palette, spec = {}, prompts = {} }) {
+// translate — русский промпт → английский (по умолчанию для настоящей генерации Z.AI); сбой перевода — уходит русский промпт с тем же запретом текста.
+export async function makeImages({ article, site, refinements = [], revision = 0, apiKey = imageKey(), generate = zaiImage, quota = { available: () => true, debit: () => {} }, roles = ['cover', 'hero'], palette, spec = {}, prompts = {}, translate = generate === zaiImage ? visualPrompt : null }) {
   const images = [];
   for (const role of roles) {
-    const prompt = String(prompts[role] || '').trim() || imagePrompt(role, article, refinements, { palette, spec });
+    const brief = String(prompts[role] || '').trim() || imagePrompt(role, article, refinements, { palette, spec });
+    let prompt = brief;
     let image = null;
     let note = '';
     if (apiKey) {
       if (!quota.available()) note = 'Месячный лимит картинок исчерпан — поставлена обложка-заглушка.';
       else {
         try {
+          let visual = brief;
+          if (translate && /[а-яё]/i.test(brief)) visual = await translate(brief, role, { apiKey }).catch(() => brief);
+          prompt = `${visual}\n${noTextRule}`;
           const result = await generate(apiKey, prompt, imageSizes[role]);
           image = { role, type: result.type, bytes: result.bytes, prompt, generator: 'zai' };
           quota.debit();

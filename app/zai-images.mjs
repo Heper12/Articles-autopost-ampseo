@@ -31,9 +31,10 @@ async function limitedBytes(response, limit) {
   return Buffer.concat(parts, length);
 }
 
-export function normalizeImage(bytes, python = process.platform === 'win32' ? 'python' : '/usr/bin/python3') {
+// maxSide — длинная сторона результата (по умолчанию 1280 — посты; статьи сайта — 1920 без потери чёткости).
+export function normalizeImage(bytes, python = process.platform === 'win32' ? 'python' : '/usr/bin/python3', maxSide = 1280) {
   return new Promise((resolve, reject) => {
-    const child = execFile(python, ['-I', converterPath], {
+    const child = execFile(python, ['-I', converterPath, String(maxSide)], {
       encoding: 'buffer', timeout: 15_000, maxBuffer: imageLimit, windowsHide: true,
     }, (error, jpg) => {
       if (error || !imageInfo(jpg, 'image/jpeg')?.supported) reject(new ImageIssue(conversionIssue));

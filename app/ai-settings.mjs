@@ -34,6 +34,13 @@ const guardedFetch = async (url, options) => {
   return { ok: response.status >= 200 && response.status < 300, status: response.status, body: null };
 };
 // Ответ квоты Z.AI: level — уровень подписки; limits — окна: первый TOKENS_LIMIT — 5 часов, второй — неделя, TIME_LIMIT — инструменты MCP за месяц.
+// Отчёт по счёту Z.AI (/api/biz/account/query-customer-account-report): availableBalance — доступно (без замороженного).
+export function parseAccount(data, currency) {
+  const money = (value) => (value === undefined || value === null || value === '' || !Number.isFinite(Number(value)) ? null : Math.round(Number(value) * 100) / 100);
+  const available = money(data.availableBalance) ?? money(data.balance);
+  return { balance: available, total: money(data.balance), recharge: money(data.rechargeAmount), gift: money(data.giveAmount), spent: money(data.totalSpendAmount),
+    frozen: money(data.frozenBalance), currency, source: 'Z.AI · счёт' };
+}
 export function parseQuota(data, now = Date.now()) {
   const level = String(data.level || data.planName || '').trim();
   let tokens = 0;
@@ -98,18 +105,27 @@ export function createAiSettings({ db, key, RequestError, http = guardedFetch, q
     if (!value.apiKey) return { available: false, note: 'Ключ Z.AI не задан.' };
     if (process.env.SEO_DEMO === '1') return { available: false, note: 'Демо-режим: запросы к Z.AI отключены.' };
     if (!refresh && quotaCache && clock() - quotaCache.at < 300_000 && quotaCache.key === value.apiKey) return quotaCache.data;
-    const host = URL.parse(value.baseUrl)?.hostname === 'open.bigmodel.cn' ? 'https://open.bigmodel.cn' : 'https://api.z.ai';
-    let data;
-    try {
-      const response = await quotaHttp({ method: 'GET', url: `${host}/api/monitor/usage/quota/limit`, headers: { Authorization: value.apiKey, Accept: 'application/json' }, timeout: 15_000 });
+    const cn = /(^|\.)bigmodel\.cn$/.test(URL.parse(value.baseUrl)?.hostname || '');
+    const host = cn ? 'https://open.bigmodel.cn' : 'https://api.z.ai';
+    const get = async (path, auth) => {
+      const response = await quotaHttp({ method: 'GET', url: `${host}${path}`, headers: { Authorization: auth, Accept: 'application/json' }, timeout: 15_000 });
       let body = null;
       try { body = JSON.parse(response.text || ''); } catch {}
-      const limits = Array.isArray(body?.data?.limits) ? body.data.limits : null;
-      if (response.status === 200 && limits) data = parseQuota(body.data, clock());
-      else if (response.status === 401) data = { available: false, note: 'Z.AI отклонил ключ при запросе квоты (HTTP 401).' };
-      else data = { available: false, note: 'Z.AI не отдаёт тариф и квоту для этого ключа (так бывает при оплате по токенам) — ниже расчётный остаток.' };
-    } catch {
-      data = { available: false, note: 'Z.AI не ответил на запрос квоты.' };
+      return { status: response.status, body };
+    };
+    // Остаток денег на счёте (оплата по токенам) и квота подписки GLM Coding Plan — два независимых запроса.
+    const [account, plan] = await Promise.all([
+      get('/api/biz/account/query-customer-account-report', `Bearer ${value.apiKey}`).catch(() => null),
+      get('/api/monitor/usage/quota/limit', value.apiKey).catch(() => null),
+    ]);
+    const limits = plan?.status === 200 && Array.isArray(plan.body?.data?.limits) ? plan.body.data.limits : null;
+    let data = limits ? parseQuota(plan.body.data, clock()) : { available: false };
+    const report = account?.status === 200 && account.body?.data && typeof account.body.data === 'object' ? account.body.data : null;
+    if (report) data.account = parseAccount(report, cn ? 'CNY' : 'USD');
+    if (!data.available && !data.account) {
+      data.note = [account?.status, plan?.status].includes(401) ? 'Z.AI отклонил ключ при запросе баланса (HTTP 401).'
+        : !account && !plan ? 'Z.AI не ответил на запрос баланса.'
+        : 'Z.AI не отдал баланс для этого ключа — ниже расчётный остаток.';
     }
     data.checkedAt = new Date(clock()).toISOString();
     quotaCache = { at: clock(), key: value.apiKey, data };

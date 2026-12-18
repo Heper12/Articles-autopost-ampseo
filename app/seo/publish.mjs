@@ -835,6 +835,24 @@ export async function siteState(options) {
   });
 }
 
+// Сверка нескольких статей за одно подключение: [{ id, exists, changed, error? }]. Статья без remoteId — сразу «нет на сайте».
+export async function siteStates(options, articles) {
+  if (!articles.length) return [];
+  return withTarget({ ...options, article: articles[0] }, async (adapter, client, ctx) => {
+    const result = [];
+    for (const article of articles) {
+      if (!article.remoteId && !['wp-plugin', 'hook', 'static-dir'].includes(ctx.target.type)) { result.push({ id: article.id, exists: false, changed: false }); continue; }
+      try {
+        const state = await adapter.status(client, { ...ctx, article: { ...article, html: sanitizeHtml(article.html || '') } });
+        result.push({ id: article.id, exists: Boolean(state.exists), changed: Boolean(state.exists && state.checksum && article.checksum && state.checksum !== article.checksum) });
+      } catch (error) {
+        result.push({ id: article.id, exists: null, changed: false, error: clipText(error.message || 'ошибка проверки') });
+      }
+    }
+    return result;
+  });
+}
+
 // Ответ: { note, warning? } (адаптер может вернуть строку — это note).
 export const pingTarget = (options) => withTarget({ ...options, article: options.article || { id: '', slug: '' } }, async (adapter, client, ctx) => {
   const result = await adapter.ping(client, ctx);

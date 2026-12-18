@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze } from '../app/seo/analysis.mjs';
 import { demoCrawl, demoGsc, demoTopvisor, demoWebmaster, demoWordstat } from '../app/seo/sources/demo.mjs';
-import { finishArticle, imagePrompt, makeImages, mergeImageSpec, paletteInput, pickLinks, placeholderSvg, writeArticle, zaiArticle } from '../app/seo/writer.mjs';
+import { finishArticle, imagePrompt, makeImages, noTextRule, visualPrompt, mergeImageSpec, paletteInput, pickLinks, placeholderSvg, writeArticle, zaiArticle } from '../app/seo/writer.mjs';
 
 const result = analyze({ crawl: demoCrawl('ampseo.ru'), gsc: demoGsc('ampseo.ru'), webmaster: demoWebmaster('ampseo.ru'), topvisor: demoTopvisor('ampseo.ru'), wordstat: demoWordstat('ampseo.ru') });
 const pages = result.pages;
@@ -148,12 +148,13 @@ test('промпт картинки: сюжет, стиль, палитра, ч�
   assert.deepEqual(spec, { add: ['септик в разрезе', 'дом на фоне'], remove: ['люди', 'зелёная лужайка'], change: ['ракурс сверху'] });
   const prompt = imagePrompt('hero', { title: 'Как выбрать септик', lead: 'Разбираем типы.', keywords: ['септик', 'станция'] }, [], { palette, spec });
   const lines = prompt.split('\n');
-  assert.match(lines[0], /^Сюжет: широкая сцена для первого экрана статьи «Как выбрать септик»\. О чём статья: Разбираем типы\.\. Темы: септик, станция\.$/);
+  assert.match(lines[0], /^Сюжет: широкая сцена для первого экрана статьи — реальные предметы.*Тема: Как выбрать септик\. Суть: Разбираем типы\. Ключевые понятия: септик, станция\.$/);
+  assert.doesNotMatch(lines[0], /[«»]/, 'заголовок без кавычек — модель не пытается его написать');
   assert.match(lines[1], /^Стиль: /);
   assert.equal(lines[2], 'Палитра: #112233, #aabbcc; акцентный цвет #ff0000.');
   assert.equal(lines[3], 'Что должно быть: септик в разрезе; дом на фоне.');
   assert.equal(lines[4], 'Изменить: ракурс сверху.');
-  assert.equal(lines[5], 'Чего НЕ должно быть: текст, буквы, цифры, логотипы, водяные знаки, лица крупным планом, люди, зелёная лужайка.');
+  assert.equal(lines[5], 'Чего НЕ должно быть: любой текст, буквы и цифры, иероглифы, вывески и экраны с надписями, логотипы, водяные знаки, лица крупным планом, люди, зелёная лужайка.');
   assert.match(lines[6], /^Формат: горизонтальный 16:9/);
   const svg = placeholderSvg({ title: 'T', domain: 'a.ru', palette });
   assert.ok(svg.includes('stop-color="#112233"') && svg.includes('stop-color="#aabbcc"') && !svg.includes('#241a35'));
@@ -164,9 +165,26 @@ test('makeImages: ручной промпт главнее собранного,
   const generate = async (key, prompt) => { sent.push(prompt); return { type: 'image/jpeg', bytes: Buffer.from([1]) }; };
   const palette = { colors: ['#010203'], accent: '#040506' };
   const images = await makeImages({ article: { title: 'T' }, site: { domain: 'a.ru' }, apiKey: 'k', generate, palette, prompts: { cover: 'Свой промпт обложки' } });
-  assert.equal(sent[0], 'Свой промпт обложки');
+  assert.equal(sent[0], `Свой промпт обложки\n${noTextRule}`, 'ручной промпт + обязательный запрет текста');
   assert.match(sent[1], /Палитра: #010203; акцентный цвет #040506/);
   assert.deepEqual(images.map((image) => image.prompt), sent);
   const svg = await makeImages({ article: { title: 'T' }, site: { domain: 'a.ru' }, apiKey: '', palette, roles: ['cover'] });
   assert.ok(svg[0].bytes.toString().includes('#010203'));
+});
+
+test('картинки: русский промпт переводится в английскую сцену, запрет текста всегда в конце; сбой перевода — русский промпт', async () => {
+  const sent = [];
+  const generate = async (key, prompt) => { sent.push(prompt); return { type: 'image/jpeg', bytes: Buffer.from('x') }; };
+  const translate = async (brief, role) => `A realistic ${role} scene of a septic tank installation`;
+  const images = await makeImages({ article: { title: 'Септик' }, site: { domain: 'a.ru' }, apiKey: 'k', generate, translate, roles: ['hero'] });
+  assert.equal(images.length, 1, 'только запрошенная роль');
+  assert.equal(sent[0], `A realistic hero scene of a septic tank installation\n${noTextRule}`);
+  assert.match(noTextRule, /no letters.*Chinese/);
+  await makeImages({ article: { title: 'Септик' }, site: { domain: 'a.ru' }, apiKey: 'k', generate, translate: async () => { throw new Error('x'); }, roles: ['cover'] });
+  assert.match(sent[1], /^Сюжет: обложка карточки статьи[\s\S]*Absolutely no text/);
+  // visualPrompt: ответ GLM с кириллицей отклоняется (модель картинок рисует её буквами).
+  const http = async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ prompt: 'Сцена с септиком на участке, вид сверху, мягкий свет, много деталей' }) } }] }), { status: 200 });
+  await assert.rejects(visualPrompt('бриф', 'cover', { apiKey: 'k', model: 'glm-4.6', http }));
+  const ok = async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ prompt: 'Top view of a green suburban lawn with an open septic tank hatch, soft daylight, sharp detail' }) } }] }), { status: 200 });
+  assert.match(await visualPrompt('бриф', 'cover', { apiKey: 'k', model: 'glm-4.6', http: ok }), /^Top view/);
 });

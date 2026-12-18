@@ -504,3 +504,12 @@ body:has(dialog[open]) .seo-fab { display: none; }
 @media print { .seo-fab { display: none; } }
 /* Последний блок экрана не прячется под плавающей кнопкой. */
 body:has(.seo-fab) .workspace > :last-child { margin-bottom: 72px; }
+
+/* Раунд 4: статьи, которых нет на сайте; окна с прокруткой; перегенерация одной картинки; баланс Z.AI */
+.seo-pub.missing { background: var(--c-bad-bg); box-shadow: inset 4px 0 0 var(--seo-bad); }
+.seo-pub.missing .seo-pub-title { color: var(--seo-bad); }
+dialog > .dialog-wrap, dialog > div:only-child { display: flex; flex-direction: column; min-height: 0; max-height: calc(100dvh - 26px); }
+dialog > .dialog-wrap > .dialog-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; flex: 1 1 auto; }
+.seo-pub-image .btn { justify-self: start; }
+.seo-hero figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.seo-balance-sum { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0; }

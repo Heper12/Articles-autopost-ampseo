@@ -14,5 +14,9 @@ with Image.open(io.BytesIO(sys.stdin.buffer.read()), formats=("JPEG", "PNG", "WE
         output.paste(rgba, mask=rgba.getchannel("A"))
     else:
         output = image.convert("RGB")
-    output.thumbnail((1280, 1280))
-    output.save(sys.stdout.buffer, format="JPEG", quality=90)
+    side = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 1280
+    side = max(640, min(side, 2048))
+    if max(output.size) > side:
+        output.thumbnail((side, side), Image.LANCZOS)
+    # 4:4:4 без цветовой субдискретизации и качество 92 — без «мыла» и ореолов на краях.
+    output.save(sys.stdout.buffer, format="JPEG", quality=92, subsampling=0, optimize=True, progressive=True)
